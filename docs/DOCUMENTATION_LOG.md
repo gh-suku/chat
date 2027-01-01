@@ -576,3 +576,30 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Day 4 changes to `origin/main`.
   - Next: **Phase 1 · Day 5** (`scripts/analyze_tokens.py`, run efficiency/fertility analysis on Colab's `tokenizer_v1`, inspect subword splits, decide freeze vs tune, log stats in `docs/BENCHMARKS_LOG.md`, mark Phase 1 complete!).
+
+
+---
+
+### Entry #0020 — Add Token Efficiency Analyzer (`scripts/analyze_tokens.py`) & Unit Tests
+- **Date / Time:** 2027-01-01 15:42 (+05:30)
+- **Schedule Slot:** Phase 1 · Day 05 · Hours 1 & 4
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0018, #0019`
+- **Files & Symbols Touched:**
+  - `scripts/analyze_tokens.py` — `DEFAULT_PROBE_SUITES`, `compute_text_metrics`, `_aggregate_records`, `analyze_corpus`, `format_report`, `main`
+  - `tests/unit/test_analyze_tokens.py` — 3 test functions covering normal/empty metrics, ratio-of-sums aggregation, Markdown report formatting, JSONL offset/max-docs CLI, and argument validation
+  - `TRACKER.md` — ticked Day 5 Hour 1 & Hour 4 (`Phase 1`: `12 / 15h`, `TOTAL`: `22 / 240h`)
+- **What Was Added / Changed:**
+  - Added reusable CLI and library script to measure `chars/token`, `tokens/word`, `UNK` rate, round-trip fidelity, and Byte-level subword split previews across `grammar`, `chat`, `qa`, `unicode_edge`, and optional real-document JSONL slices.
+- **Why It Was Added / Changed:**
+  - Provide quantitative fertility and round-trip metrics on the trained `tokenizer_v1` (8,192 vocab) before deciding whether to freeze `v1` or tune/retrain on a larger/mixed corpus (Phase 1 Exit Gate).
+- **How It Works:**
+  - Category and overall aggregates use ratio-of-sums (`total_chars / total_tokens`, `total_tokens / total_words`, `total_unks / total_tokens`) rather than unweighted averages across samples.
+  - Empty strings yield `0` counts / `0.0` ratios without `ZeroDivisionError`.
+  - CLI accepts `--tokenizer-dir`, optional `--jsonl-path` + `--tail-offset` + `--max-docs`, and optional `--json-out` to save full JSON metrics.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_analyze_tokens.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`125 passed in 5.19s`** (exit code `0`) — 45 `test_config.py` + 38 `test_utils.py` + 25 `test_tokenizer_train.py` + 14 `test_tokenizer.py` + 3 `test_analyze_tokens.py`
+- **Follow-ups / Known Limitations:**
+  - Push Day 5 script + tests, run `scripts/analyze_tokens.py` on Google Colab against `/content/drive/MyDrive/chatPixir/artifacts/tokenizer_v1`, review splits (Hour 2–3), record numbers in `docs/BENCHMARKS_LOG.md`, and close Phase 1 (`15 / 15h`) in Hour 5.

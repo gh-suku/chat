@@ -28,7 +28,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | Phase | Name | Days | Hours | Milestone | Status | Completed |
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
-| **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | In Progress | `10 / 15h` |
+| **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | In Progress | `12 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`20 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`22 / 240h`** |
 
 ---
 
@@ -97,10 +97,10 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (commit & push Day 4; ready for Day 5 `scripts/analyze_tokens.py` & Phase 1 freeze)
 
 ### Day 5 — Token Efficiency Analysis & Phase 1 Freeze *(2027-01-05)*
-- [ ] **Hour 1:** Build `scripts/analyze_tokens.py` (chars/token, tokens/word, `UNK` rate, sample split visualizations across grammar, chat, and Q&A text).
+- [x] **Hour 1:** Build `scripts/analyze_tokens.py` (chars/token, tokens/word, `UNK` rate, sample split visualizations across grammar, chat, and Q&A text). *(Done 2027-01-01.)*
 - [ ] **Hour 2:** Run analysis on diverse samples; inspect subword splits for common English words, punctuation, and typos (important for grammar correction!).
 - [ ] **Hour 3:** Tune normalization/pre-tokenizer only if clear defect found; re-run & compare metrics before freezing `v1` tokenizer config.
-- [ ] **Hour 4:** Write & run `tests/unit/test_analyze_tokens.py` + full `pytest tests/unit -q` regression pass (including re-verifying Day 4 tests after any tweak).
+- [x] **Hour 4:** Write & run `tests/unit/test_analyze_tokens.py` + full `pytest tests/unit -q` regression pass (including re-verifying Day 4 tests after any tweak). *(Done 2027-01-01: `125 passed in 5.19s` across `tests/unit`; re-run only if Hour 3 tunes tokenizer.)*
 - [ ] **Hour 5:** Append `analyze_tokens.py` + any tokenizer tuning entry to `docs/DOCUMENTATION_LOG.md`; log token stats in `docs/BENCHMARKS_LOG.md`; mark Phase 1 complete; commit.
 
 ---
