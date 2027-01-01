@@ -222,3 +222,112 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push this Hour 5 sign-off update (`TRACKER.md` + `docs/DOCUMENTATION_LOG.md`) before or with Day 2.
   - Next block: **Phase 0 · Day 2 · Hour 1** (`src/pixir/utils/seed.py` & `src/pixir/utils/logging.py`).
+
+
+---
+
+### Entry #0007 — Implement Deterministic Seeding (`seed.py`) & Secret-Redacting Logger (`logging.py`)
+- **Date / Time:** 2027-01-01 11:44 (+05:30)
+- **Schedule Slot:** Phase 0 · Day 02 · Hour 1
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0006`
+- **Files & Symbols Touched:**
+  - `src/pixir/utils/seed.py` — `MAX_SEED`, `_validate_seed`, `set_seed`, `seed_worker`
+  - `src/pixir/utils/logging.py` — `REDACTED`, `redact_secrets`, `SecretRedactingFilter`, `TextLogFormatter`, `JsonLogFormatter`, `get_logger`
+  - `TRACKER.md` — ticked Day 2 Hour 1 (`Phase 0`: `6 / 10h`, `TOTAL`: `6 / 240h`)
+- **What Was Added / Changed:**
+  - Added `seed.py` to deterministically seed Python `random`, `PYTHONHASHSEED`, NumPy (when installed), PyTorch CPU, and CUDA RNGs, plus a `DataLoader` `seed_worker` helper.
+  - Added `logging.py` providing structured UTC text or single-line JSON console/file logging with automatic secret redaction on both log messages and formatted tracebacks.
+- **Why It Was Added / Changed:**
+  - Ensure reproducible experiments, benchmarks, and tests (Rule 2 & Rule 8) and prevent accidental secret leakage (HF tokens, API keys, Bearer headers, env vars) into console output or log files (Rule 9).
+- **How It Works:**
+  - `set_seed(seed: int, deterministic: bool = True) -> int` rejects `bool`, non-`int`, and values outside `[0, 2**32 - 1]`. Seeds `PYTHONHASHSEED`, `random`, `numpy.random`, `torch.manual_seed`, and `torch.cuda.manual_seed_all` (if CUDA available). With `deterministic=True`, sets `cudnn.deterministic = True`, `cudnn.benchmark = False`, and `torch.use_deterministic_algorithms(True, warn_only=True)`.
+  - `seed_worker(worker_id)` derives a 32-bit worker seed from `torch.initial_seed() % 2**32` for `random` and `numpy.random`.
+  - `redact_secrets(text, extra_secrets)` replaces explicit literal secrets (longest-first) and regex matches (`hf_*`, `gh*_*`, `github_pat_*`, `sk-*`, `Bearer ...`, quoted/unquoted `api_key`/`secret`/`password`/`hf_token`/`shared_secret` assignments) with `[REDACTED]`.
+  - `get_logger(...)` validates log level (`PIXIR_LOG_LEVEL` fallback, default `INFO`), replaces existing handlers to prevent duplicate log lines, sets `propagate = False`, attaches `SecretRedactingFilter` + `TextLogFormatter` or `JsonLogFormatter`, and creates parent directories for `log_file` when provided.
+- **Tests Written & Verification:**
+  - Import & quick smoke check executed in `.venv` (below).
+  - **Unit tests pending (Rule 2):** `tests/unit/test_utils.py` is scheduled in **Phase 0 · Day 2 · Hour 4**; `seed.py` and `logging.py` are not considered complete/committable until Day 2 Hour 4 tests pass.
+- **Follow-ups / Known Limitations:**
+  - `PYTHONHASHSEED` only affects newly spawned child processes; strict cuBLAS determinism on CUDA requires `CUBLAS_WORKSPACE_CONFIG=:4096:8` before CUDA init.
+  - Proceed to **Phase 0 · Day 2 · Hour 2**: implement `src/pixir/utils/paths.py` and PyTorch CPU/CUDA detection helper.
+
+
+---
+
+### Entry #0008 — Implement Workspace Path Resolver & PyTorch Device Detector (`paths.py`)
+- **Date / Time:** 2027-01-01 11:45 (+05:30)
+- **Schedule Slot:** Phase 0 · Day 02 · Hour 2
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0007`
+- **Files & Symbols Touched:**
+  - `src/pixir/utils/paths.py` — `DEFAULT_COLAB_DRIVE_DIR`, `WorkspacePaths`, `DeviceInfo`, `parse_path`, `is_colab_env`, `resolve_workspace_paths`, `detect_device`
+  - `TRACKER.md` — ticked Day 2 Hour 2 (`Phase 0`: `7 / 10h`, `TOTAL`: `7 / 240h`)
+- **What Was Added / Changed:**
+  - Added cross-platform `WorkspacePaths` resolver separating local development paths from Google Colab / Google Drive checkpoint and dataset directories.
+  - Added `detect_device(prefer="auto")` returning a structured `DeviceInfo` summary (`device`, `cuda_available`, `mps_available`, `device_name`, `total_memory_mb`, `torch_version`).
+- **Why It Was Added / Changed:**
+  - Prevent hardcoded Windows/Linux path bugs between local dev (`C:\GitHub\chat`) and Google Colab (`/content/drive/MyDrive/pixir`), and provide a single clean device-detection helper for training, benchmarking, and notebooks.
+- **How It Works:**
+  - `parse_path(raw, platform_name=None)` detects Windows drive/UNC syntax via regex (`PureWindowsPath`) and leading-slash syntax (`PurePosixPath`) independently of the host OS; rejects empty strings and non-path types with `ValueError`.
+  - `is_colab_env(env=None)` validates `PIXIR_ENV` (rejecting unknown values) and detects Colab via `PIXIR_ENV=colab`, `COLAB_RELEASE_TAG`, or `COLAB_GPU`.
+  - `resolve_workspace_paths(...)` resolves `workspace_root` with precedence: `drive_dir` arg → `PIXIR_DRIVE_DIR` → Colab default (`/content/drive/MyDrive/pixir`) → `PIXIR_WORKSPACE_DIR` → `repo_root`. Exposes `data_dir`, `checkpoints_dir`, `artifacts_dir`, `logs_dir`, and `ensure_exists()`.
+  - `detect_device(prefer="auto")` accepts `auto`/`cpu`/`cuda`/`mps`, raises `ValueError` on unknown preferences, raises `RuntimeError` if an unavailable accelerator is explicitly requested, and returns GPU name + total VRAM in MiB when CUDA is active.
+- **Tests Written & Verification:**
+  - Import & smoke check in `.venv` executed below (local Windows + simulated Colab POSIX + `detect_device()`).
+  - **Unit tests pending (Rule 2):** `tests/unit/test_utils.py` is scheduled in **Phase 0 · Day 2 · Hour 4**.
+- **Follow-ups / Known Limitations:**
+  - Proceed to **Phase 0 · Day 2 · Hour 3**: create `notebooks/00_env_check.ipynb` (Colab + Google Drive mount, clone repo, install deps, GPU check, checkpoint write/read probe).
+
+
+---
+
+### Entry #0009 — Set Drive Root to `chatPixir` & Create Colab Env Check Notebook (`00_env_check.ipynb`)
+- **Date / Time:** 2027-01-01 11:51 (+05:30)
+- **Schedule Slot:** Phase 0 · Day 02 · Hour 3
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0008`
+- **Files & Symbols Touched:**
+  - `src/pixir/utils/paths.py` — updated `DEFAULT_COLAB_DRIVE_DIR` from `"/content/drive/MyDrive/pixir"` to `"/content/drive/MyDrive/chatPixir"`
+  - `notebooks/00_env_check.ipynb` — 7-cell Colab T4 environment & Google Drive bridge check notebook (`nbformat 4.5`)
+  - `TRACKER.md` — ticked Day 2 Hour 3 (`Phase 0`: `8 / 10h`, `TOTAL`: `8 / 240h`)
+- **What Was Added / Changed:**
+  - Updated default Colab Drive workspace directory to match the user's created Google Drive folder `chatPixir`.
+  - Created `notebooks/00_env_check.ipynb` to mount Google Drive, clone/pull `gh-suku/chat`, install deps without overwriting Colab's CUDA PyTorch, verify config/seed/device/GPU matmul, run atomic `safetensors` write/read + redacted file-log probes on Drive (cleaning up probe files afterward), and run `pytest tests/unit -q`.
+- **Why It Was Added / Changed:**
+  - Complete the Colab + Google Drive bridge setup before Phase 1 tokenizer and Phase 3 pretraining runs, and catch environment/Drive permission issues early.
+- **How It Works:**
+  - Cell 3 checks for preinstalled `torch` first and installs remaining packages plus `pip install -e . --no-deps` so Colab's GPU-enabled PyTorch build is preserved.
+  - Cell 5 writes `_env_probe.safetensors.tmp`, atomically renames to `_env_probe.safetensors`, reloads with `safetensors.torch.load_file`, verifies `torch.equal`, removes the probe file, and confirms `get_logger(..., log_file=...)` redacts a dummy `hf_*` token on disk.
+  - Notebook metadata sets `accelerator: "GPU"` and `gpuType: "T4"`.
+- **Tests Written & Verification:**
+  - Local JSON + Python AST syntax check (skipping IPython `!` shell magics) + `paths.py` Colab path smoke check executed below.
+  - **Pending live verification:** user to upload/open `00_env_check.ipynb` in Google Colab T4 once Day 2 is pushed (and Day 2 Hour 4 `tests/unit/test_utils.py` next!).
+- **Follow-ups / Known Limitations:**
+  - Proceed to **Phase 0 · Day 2 · Hour 4**: write and run `tests/unit/test_utils.py` + full `pytest tests/unit -q`.
+
+
+---
+
+### Entry #0010 — Fix Colab `ModuleNotFoundError: No module named 'pixir'` in `00_env_check.ipynb`
+- **Date / Time:** 2027-01-01 14:57 (+05:30)
+- **Schedule Slot:** Phase 0 · Day 02 · Hour 3 (Bug Fix)
+- **Change Type:** `FIXED`
+- **Previous Entry Ref:** `Fixes #0009`
+- **Files & Symbols Touched:**
+  - `notebooks/00_env_check.ipynb` — Cell `pixir-03-install-deps`, Cell `pixir-04-verify-env-gpu`
+- **What Was Added / Changed:**
+  - Added explicit `<repo_root>/src` `sys.path` registration + `importlib.invalidate_caches()` in both Cell 3 (`pixir-03-install-deps`) and Cell 4 (`pixir-04-verify-env-gpu`).
+  - Added immediate `import pixir` + `print(pixir.__file__)` check at the end of Cell 3.
+  - Added `repo_root` fallback check (`/content/chat` if present) and a descriptive `ModuleNotFoundError` hint in Cell 4 pointing to Day 2 `git pull` if `logging.py`/`paths.py`/`seed.py` aren't present on GitHub yet.
+- **Why It Was Added / Changed:**
+  - Root cause 1: Google Colab's already-running IPython kernel does not process newly installed `.pth` editable-install files from `pip install -e . --no-deps` until runtime restart, causing `ModuleNotFoundError: No module named 'pixir'` in Cell 4.
+  - Root cause 2: Day 2 files (`seed.py`, `logging.py`, `paths.py`) are not yet pushed to `origin/main` (`ac1a232` is Day 1 closeout), so after `pixir` resolves, `pixir.utils.{logging,paths,seed}` also require pushing Day 2 and re-running Cell 2 (`git pull`).
+- **How It Works:**
+  - Both cells resolve `src_dir = str((repo_root / "src").resolve())`, prepend it to `sys.path` if missing and present on disk, and call `importlib.invalidate_caches()`.
+  - Cell 4 also switches working directory back to `/content/chat` when `/content/chat/src/pixir` exists (handles out-of-order reruns cleanly).
+- **Tests Written & Verification:**
+  - Notebook JSON schema, unique cell IDs, and Python AST syntax verified locally (below).
+  - **Regression test pending (Rule 2):** include a notebook check in **Phase 0 · Day 2 · Hour 4** (`tests/unit/test_utils.py`) asserting both Cells 3 & 4 add `src` to `sys.path` and invalidate import caches.
+- **Follow-ups / Known Limitations:**
+  - Proceed to **Phase 0 · Day 2 · Hour 4** (`tests/unit/test_utils.py` + `pytest tests/unit -q`), then push Day 2 so Colab Cell 2 pulls all Day 2 modules before re-running `00_env_check.ipynb`.

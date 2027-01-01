@@ -27,7 +27,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 
 | Phase | Name | Days | Hours | Milestone | Status | Completed |
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
-| **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | In Progress | `5 / 10h` |
+| **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | In Progress | `8 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Not Started | `0 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`5 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`8 / 240h`** |
 
 ---
 
@@ -57,9 +57,9 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (remember to commit/push final Hour 5 sign-off edits to `TRACKER.md` & `docs/DOCUMENTATION_LOG.md`)
 
 ### Day 2 — Seed, Logging & Colab + Drive Bridge *(2027-01-02)*
-- [ ] **Hour 1:** Implement `src/pixir/utils/seed.py` (deterministic Python/NumPy/PyTorch/CUDA seeding) and `src/pixir/utils/logging.py` (structured console/file logger without secrets).
-- [ ] **Hour 2:** Implement `src/pixir/utils/paths.py` (clean local vs Google Drive workspace resolver) and confirm PyTorch CPU/CUDA detection helper.
-- [ ] **Hour 3:** Create `notebooks/00_env_check.ipynb` — mount Google Drive, clone repo, install deps, verify GPU availability, test checkpoint write/read on Drive.
+- [x] **Hour 1:** Implement `src/pixir/utils/seed.py` (deterministic Python/NumPy/PyTorch/CUDA seeding) and `src/pixir/utils/logging.py` (structured console/file logger without secrets). *(Done 2027-01-01: `set_seed`/`seed_worker` and secret-redacting text/JSON `get_logger` implemented; pending Day 2 Hour 4 `tests/unit/test_utils.py` per Rule 2.)*
+- [x] **Hour 2:** Implement `src/pixir/utils/paths.py` (clean local vs Google Drive workspace resolver) and confirm PyTorch CPU/CUDA detection helper. *(Done 2027-01-01: cross-platform `PureWindowsPath`/`PurePosixPath` resolver + `detect_device()`; pending Day 2 Hour 4 `tests/unit/test_utils.py` per Rule 2.)*
+- [x] **Hour 3:** Create `notebooks/00_env_check.ipynb` — mount Google Drive, clone repo, install deps, verify GPU availability, test checkpoint write/read on Drive. *(Done 2027-01-01: updated default Drive dir to `/content/drive/MyDrive/chatPixir`; notebook created & JSON/syntax validated locally. Live Colab T4 run pending once pushed or uploaded to Colab.)*
 - [ ] **Hour 4:** Write & run `tests/unit/test_utils.py` (seed reproducibility across repeated draws, logger redacts mock token strings, path resolver handles Windows & POSIX paths). Run `pytest tests/unit -q`.
 - [ ] **Hour 5:** Append entries for `seed.py`, `logging.py`, `paths.py`, and `00_env_check.ipynb` to `docs/DOCUMENTATION_LOG.md`; mark Phase 0 complete; commit.
 
