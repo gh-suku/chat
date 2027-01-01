@@ -111,12 +111,14 @@ def test_coedit_split_and_task_mapping() -> None:
     rows = [
         {"_id": "1", "task": "gec", "src": "Fix grammar: i has a apple.", "tgt": "I have an apple."},
         {"_id": "2", "task": "simplification", "src": "Simplify: The feline consumed nourishment.", "tgt": "The cat ate food."},
+        {"_id": "2b", "task": "clarity", "src": "Make clearer: He went store.", "tgt": "He went to the store."},
         {"_id": "3", "task": "paraphrase", "src": "Paraphrase: Nice weather today.", "tgt": "The weather is pleasant today."},
         {"_id": "4", "task": "novel_task", "src": "Plain text without colon", "tgt": "Edited text."},
     ]
     recs = parse_coedit_rows(rows, unmapped_counter=c)
     assert [r["task_type"] for r in recs] == [
         "grammar_correction",
+        "sentence_restructuring",
         "sentence_restructuring",
         "rewriting",
         "rewriting",
@@ -544,3 +546,36 @@ def test_overlap_checker_ngram_samples_and_bin_loader(tmp_path: Path) -> None:
     assert pair["passed"] is False
     assert pair["ngram_overlaps"] >= 1
     assert any("photosynthesis converts sunlight into chemical energy" in s for s in pair["sample_ngram_matches"])
+
+
+def test_everyday_conversations_reserved_in_basic_qa_cap() -> None:
+    rows: list[dict[str, str]] = []
+    for i in range(10):
+        rows.append(
+            {
+                "id": f"oasst-{i}",
+                "source": "OpenAssistant/oasst2",
+                "source_license": "apache-2.0",
+                "task_type": "basic_qa",
+                "instruction": f"General QA prompt number {i}?",
+                "input": "",
+                "output": f"Answer to prompt number {i} is clear.",
+            }
+        )
+    for i in range(4):
+        rows.append(
+            {
+                "id": f"ev-{i}",
+                "source": "HuggingFaceTB/everyday-conversations-llama3.1-2k",
+                "source_license": "apache-2.0",
+                "task_type": "basic_qa",
+                "instruction": f"Hi there, casual greeting number {i}!",
+                "input": "",
+                "output": f"Hello back, happy to help with number {i}!",
+            }
+        )
+    cfg = SFTPrepareConfig(val_ratio=0.1, test_ratio=0.1, seed=42, per_task_caps={**SFTPrepareConfig().per_task_caps, "basic_qa": 6})
+    tr, va, te = balance_and_split_sft(rows, cfg)
+    kept = tr + va + te
+    assert len(kept) == 6
+    assert sum(1 for r in kept if r["source"] == "HuggingFaceTB/everyday-conversations-llama3.1-2k") == 4

@@ -1230,3 +1230,36 @@
   - Owner to commit & push the fix, re-run live Colab curation (`sft_prepare.py` -> `data/sft_v1`) + `check_split_overlap.py --split-bin pretrain_val=.../val.bin`, and share both `sft_manifest.json` summary and the `sample_ngram_matches` list so we verify whether the remaining 8-gram hits are benign boilerplate or multi-sentence near-duplicates before starting **Day 19**.
 
 
+---
+
+### Entry #0042 — Verify Zero Exact Leakage, Polish `sft_prepare.py`, & Implement `chat_format.py` / `sft_dataset.py` (Day 19)
+- **Date / Time:** 2027-01-01 17:27 (+05:30)
+- **Schedule Slot:** Phase 4 · Day 19 · Hours 1–5
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0040, #0041`
+- **Files & Symbols Touched:**
+  - `src/pixir/training/sft_prepare.py` — `COEDIT_TASK_MAP` (added `"clarity": "sentence_restructuring"`), `_DRAFTING_PATTERNS` (broadened explicit drafting phrases), `balance_and_split_sft` (reserves up to `600` `everyday-conversations-llama3.1-2k` rows inside `basic_qa` before filling remaining cap from `oasst2`)
+  - `src/pixir/training/chat_format.py` — `USER_PREFIX`, `ASSISTANT_MARKER`, `ASSISTANT_PREFIX`, `format_user_turn`, `format_prompt_prefix`, `format_prompt`, `format_assistant_segment`, `format_conversation`, `format_chat_messages`, `parse_assistant_reply`
+  - `src/pixir/training/sft_dataset.py` — `IGNORE_INDEX`, `encode_sft_example`, `load_sft_jsonl`, `SFTDataset`
+  - `tests/unit/test_sft.py` — 4 unit tests covering template round-trip & parsing, exact token-by-token `-100` mask boundaries (incl. `<EOS>` unmasked & exact `F.cross_entropy` match `atol=1e-6`), long-prompt truncation preserving `<BOS>` + `\nAssistant:` + 100% of assistant target (plus error when target > `max_seq_len`), and `SFTDataset.from_jsonl` drop/strict policies
+  - `tests/unit/test_sft_prepare.py` — added `"clarity"` mapping assertion and `test_everyday_conversations_reserved_in_basic_qa_cap`
+  - `TRACKER.md` — closed Day 19 Hours 1–5 (`Phase 4`: `10 / 20h`, `TOTAL`: `95 / 240h`)
+- **What Was Added / Changed:**
+  - Recorded live Colab audit result of `data/sft_v1`: **`exact_overlaps == 0` across all 6 split pairs** (`sft_train` `15,013`, `sft_val` `834`, `sft_test` `834`, and `pretrain_fineweb_v1/val.bin` `3,473` docs). Inspected `sample_ngram_matches`: all sampled 8-gram hits were benign email greetings (`"hope this message finds you well..."`) or common English/org phrases (`"however it is important to note that the"`, `"food and agriculture organization of the united nations"`), zero leaked documents.
+  - Polished `sft_prepare.py` after inspecting `sft_manifest.json` (`unmapped_coedit_tasks: {'clarity': 1252}`, `everyday-conversations` crowded down to `2` rows in `sft_train`, `message_drafting` sparse at `15` train / `1` val / `1` test).
+  - Implemented Byte-level-BPE-boundary-safe compact chat formatting (`<BOS>User: ...\nAssistant: ...<EOS>`) and assistant-only loss masking dataset (`ignore_index = -100` on prompt & pad positions, `<EOS>` unmasked).
+- **Why It Was Added / Changed:**
+  - Ensure `PIXIR-4180K` computes SFT gradients strictly on assistant responses (plus stop token `<EOS>`) rather than wasting 4.18M capacity memorizing user prompts, eliminate `clarity` unmapped fallback, and stop `oasst2` from crowding out concise `everyday-conversations` turns.
+- **How It Works:**
+  - `format_prompt_prefix` ends at `"\nAssistant:"` and `format_assistant_segment` begins with `" "` so Byte-level BPE attaches the leading space to the first assistant word token cleanly without boundary drift.
+  - `encode_sft_example` constructs `full = [BOS] + prompt_body + assistant_body + [EOS]`, shifts `input_ids = full_padded[:-1]`, `labels = full_padded[1:]`, masks `labels[:len(prompt_ids)-1] = -100` and `labels[len(full)-1:] = -100`, leaving `labels[len(prompt_ids)-1]` through `labels[len(full)-2]` (`<EOS>`) unmasked. When `len(full) > max_seq_len + 1`, prompt body truncates while preserving `<BOS>`, `\nAssistant:`, and 100% of `assistant_ids`; if `len(assistant_ids) > max_seq_len`, raises `ValueError` (handled by `overflow_policy="drop"` in `SFTDataset`).
+- **Tests Written & Verification:**
+  - Files: `tests/unit/test_sft.py`, `tests/unit/test_sft_prepare.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`251 passed in 10.27s`** (exit code `0`) — 246 existing + 4 `test_sft.py` + 1 `test_sft_prepare.py`.
+- **Follow-ups / Known Limitations:**
+  - Owner to commit & push Day 19, optionally regenerate `data/sft_v1` once on Colab so `clarity` (1,252 rows) & reserved `everyday-conversations` (up to 600 rows) take effect (and optionally check `ngram_size=13`), then kick off **Phase 4 · Day 20** (`src/pixir/training/train_sft.py`, `notebooks/02_sft_colab.ipynb`, & `tests/unit/test_train_sft_step.py`).
+  - Honest note: `message_drafting` remains naturally scarce inside `oasst2` root-only prompts (`15` in `sft_v1`); we will track per-task accuracy separately on Day 21 rather than mislabeling rewrites as drafting.
+
+
+

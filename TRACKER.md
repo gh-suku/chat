@@ -31,14 +31,14 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
-| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | In Progress | `5 / 20h` |
+| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | In Progress | `10 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`90 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`95 / 240h`** |
 
 ---
 
@@ -277,11 +277,16 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (push Day 18, run live Colab curation + overlap check into `/content/drive/MyDrive/chatPixir/data/sft_v1`, then start **Day 19**: `chat_format.py` & `sft_dataset.py`!)
 
 ### Day 19 — Chat Template & Assistant-Only Loss Masking *(2027-01-19)*
-- [ ] **Hour 1:** Design compact chat/instruction format tailored to 512-token context & 8,192 vocab (`<BOS>User: ...\nAssistant: ...<EOS>`).
-- [ ] **Hour 2:** Implement `src/pixir/training/chat_format.py` (format prompt, format full conversation, parse assistant reply cleanly).
-- [ ] **Hour 3:** Implement `src/pixir/training/sft_dataset.py` applying **`ignore_index = -100`** to all prompt and `<PAD>` tokens so gradients update only on assistant tokens!
-- [ ] **Hour 4:** Write & run `tests/unit/test_sft.py` (template round-trip, exact `-100` mask boundaries verified token-by-token, `<EOS>` is NOT masked, long prompt truncated without losing assistant target silently).
-- [ ] **Hour 5:** Append `chat_format.py` & `sft_dataset.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Design compact chat/instruction format tailored to 512-token context & 8,192 vocab (`<BOS>User: ...\nAssistant: ...<EOS>`). *(Done 2027-01-01: Byte-level BPE boundary-safe split at `\nAssistant:` + leading `" "` on reply.)*
+- [x] **Hour 2:** Implement `src/pixir/training/chat_format.py` (format prompt, format full conversation, parse assistant reply cleanly). *(Done 2027-01-01, incl. multi-turn helper & `strict` parse option.)*
+- [x] **Hour 3:** Implement `src/pixir/training/sft_dataset.py` applying **`ignore_index = -100`** to all prompt and `<PAD>` tokens so gradients update only on assistant tokens! *(Done 2027-01-01: exact shift-by-1 masking, `<EOS>` unmasked, prompt-truncation preserves target or raises if target > `max_seq_len`.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_sft.py` (template round-trip, exact `-100` mask boundaries verified token-by-token, `<EOS>` is NOT masked, long prompt truncated without losing assistant target silently). *(Done 2027-01-01: `251 passed in 10.27s` across full offline suite, incl. `test_sft.py` + `sft_prepare` `clarity`/`everyday` polish.)*
+- [x] **Hour 5:** Append `chat_format.py` & `sft_dataset.py` entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0042`; commit commands provided to owner; ready for **Day 20**: `train_sft.py` & `notebooks/02_sft_colab.ipynb`!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 19 block; Phase 4 `10 / 20h`)
+  - **Tests run & result:** `pytest -m "not live" -q -> 251 passed in 10.27s`
+  - **Doc log entry ID(s):** `#0041`, `#0042`
+  - **Blockers / carry-over for tomorrow:** `None` (push Day 19, optionally refresh `sft_v1` with `clarity` + `everyday-conversations` reservation, then kick off **Day 20** `train_sft.py` + `02_sft_colab.ipynb`!)
 
 ### Day 20 — Stage 2 SFT Training Run *(2027-01-20)*
 - [ ] **Hour 1:** Implement `src/pixir/training/train_sft.py` (loads `v0.1-base` checkpoint, lower LR, early stopping on SFT val loss, Drive checkpoints).

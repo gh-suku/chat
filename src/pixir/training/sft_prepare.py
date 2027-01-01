@@ -51,6 +51,7 @@ COEDIT_TASK_MAP: dict[str, str] = {
     "gec": "grammar_correction",
     "simplification": "sentence_restructuring",
     "coherence": "sentence_restructuring",
+    "clarity": "sentence_restructuring",
     "paraphrase": "rewriting",
     "neutralize": "rewriting",
     "formal": "rewriting",
@@ -82,15 +83,26 @@ _SMOL_REWRITE_PREFIX_RE = re.compile(
 _DRAFTING_PATTERNS = (
     "write an email",
     "write a email",
+    "write me an email",
+    "write a short email",
+    "write a professional email",
+    "write an apology",
+    "write a thank",
+    "write a follow-up",
+    "send an email",
     "draft an email",
+    "draft a polite",
     "draft a message",
     "write a message",
+    "write a quick note",
+    "write a friendly message",
     "write a letter",
     "draft a letter",
     "write a note",
     "draft a note",
     "compose an email",
     "compose a message",
+    "compose a letter",
     "reply to this",
     "thank you note",
     "thank-you note",
@@ -607,15 +619,27 @@ def balance_and_split_sft(
 
     rng = random.Random(cfg.seed)
     selected: list[dict[str, str]] = []
+    everyday_source = "HuggingFaceTB/everyday-conversations-llama3.1-2k"
     for task in ALLOWED_TASK_TYPES:
         group = list(by_task.get(task, ()))
         if not group:
             continue
-        rng.shuffle(group)
         cap = cfg.per_task_caps.get(task, len(group))
         if cap == 0:
             continue
-        selected.extend(group[:cap])
+        if task == "basic_qa":
+            # Reserve concise everyday-conversations rows before filling the rest from oasst2.
+            ev_rows = [r for r in group if r.get("source") == everyday_source]
+            other_rows = [r for r in group if r.get("source") != everyday_source]
+            rng.shuffle(ev_rows)
+            rng.shuffle(other_rows)
+            ev_keep = ev_rows[: min(len(ev_rows), 600, cap)]
+            remaining = max(0, cap - len(ev_keep))
+            selected.extend(ev_keep)
+            selected.extend(other_rows[:remaining])
+        else:
+            rng.shuffle(group)
+            selected.extend(group[:cap])
 
     if not selected:
         return [], [], []
