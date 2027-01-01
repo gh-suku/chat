@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 from pixir.model.config import PIXIRConfig
 from pixir.model.rope import RotaryEmbedding
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from pixir.inference.kv_cache import KVCache
 
 PastKV = tuple[torch.Tensor, torch.Tensor]
+VALID_ATTN_BACKENDS = frozenset({"manual", "sdpa"})
 
 
 class CausalSelfAttention(nn.Module):
@@ -46,6 +48,9 @@ class CausalSelfAttention(nn.Module):
         self.d_head = config.d_head
         self.max_seq_len = config.max_seq_len
         self.scale = 1.0 / math.sqrt(self.d_head)
+        self.attn_dropout_p = float(config.dropout)
+        # Keep manual explicit-matmul attention as default per Rule 3.
+        self.attn_backend: str = "manual"
 
         self.w_q = nn.Linear(config.d_model, config.d_model, bias=config.use_bias)
         self.w_k = nn.Linear(config.d_model, config.d_model, bias=config.use_bias)
@@ -59,6 +64,14 @@ class CausalSelfAttention(nn.Module):
         # Lower-triangular boolean mask: True = allowed, False = future (masked out).
         mask = torch.tril(torch.ones(config.max_seq_len, config.max_seq_len, dtype=torch.bool))
         self.register_buffer("causal_mask", mask, persistent=False)
+
+    def set_attn_backend(self, backend: str) -> None:
+        """Switch attention backend between ``'manual'`` (default) and ``'sdpa'`` (Phase 9)."""
+        if backend not in VALID_ATTN_BACKENDS:
+            raise ValueError(
+                f"Unsupported attn_backend {backend!r}; expected one of {sorted(VALID_ATTN_BACKENDS)}."
+            )
+        self.attn_backend = backend
 
     def _validate_past_kv(self, past_kv: PastKV, batch_size: int) -> int:
         if not isinstance(past_kv, tuple) or len(past_kv) != 2:
@@ -142,19 +155,34 @@ class CausalSelfAttention(nn.Module):
             k = torch.cat((past_k, k), dim=2)
             v = torch.cat((past_v, v), dim=2)
 
-        # 4. Scaled dot-product scores: [B, n_heads, T, T_kv]
-        scores = torch.matmul(q, k.transpose(-2, -1)) * self.scale
+        # 4–7. Attention computation: manual explicit matmuls (default) or Phase 9 SDPA.
+        if self.attn_backend == "sdpa":
+            if return_attn_weights:
+                raise ValueError("return_attn_weights=True is only supported with attn_backend='manual'.")
+            dp = self.attn_dropout_p if self.training else 0.0
+            if past_len == 0:
+                ctx = F.scaled_dot_product_attention(q, k, v, attn_mask=None, dropout_p=dp, is_causal=True)
+            elif seq_len == 1:
+                ctx = F.scaled_dot_product_attention(q, k, v, attn_mask=None, dropout_p=dp, is_causal=False)
+            else:
+                mask_slice = self.causal_mask[past_len : past_len + seq_len, :total_kv_len]
+                ctx = F.scaled_dot_product_attention(
+                    q,
+                    k,
+                    v,
+                    attn_mask=mask_slice.unsqueeze(0).unsqueeze(0),
+                    dropout_p=dp,
+                    is_causal=False,
+                )
+            attn_weights = None
+        else:
+            scores = torch.matmul(q, k.transpose(-2, -1)) * self.scale
+            mask_slice = self.causal_mask[past_len : past_len + seq_len, :total_kv_len]
+            scores = scores.masked_fill(~mask_slice.unsqueeze(0).unsqueeze(0), float("-inf"))
+            attn_weights = torch.softmax(scores.float(), dim=-1).to(dtype=scores.dtype)
+            attn_dropped = self.attn_dropout(attn_weights)
+            ctx = torch.matmul(attn_dropped, v)  # [B, n_heads, T, d_head]
 
-        # 5. Apply shifted lower-triangular causal mask (future keys -> -inf).
-        mask_slice = self.causal_mask[past_len : past_len + seq_len, :total_kv_len]
-        scores = scores.masked_fill(~mask_slice.unsqueeze(0).unsqueeze(0), float("-inf"))
-
-        # 6. Softmax in float32 for numerical stability in reduced precision.
-        attn_weights = torch.softmax(scores.float(), dim=-1).to(dtype=scores.dtype)
-        attn_dropped = self.attn_dropout(attn_weights)
-
-        # 7. Weighted value sum, merge heads, and output projection.
-        ctx = torch.matmul(attn_dropped, v)  # [B, n_heads, T, d_head]
         ctx = ctx.transpose(1, 2).contiguous().view(batch_size, seq_len, self.d_model)
         out = self.resid_dropout(self.w_o(ctx))
 

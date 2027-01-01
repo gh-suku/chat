@@ -36,9 +36,9 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Complete | `30 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Complete | `20 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | In Progress | `23 / 25h` |
-| **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
+| **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | In Progress | `17 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`203 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`220 / 240h`** |
 
 ---
 
@@ -503,32 +503,32 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 9 — Optimization & Research Benchmarks (Days 42–45 · 20 Hours)
 
 ### Day 42 — `SDPA` vs Manual Attention Benchmark *(2027-02-11)*
-- [ ] **Hour 1:** Add optional `attn_backend="manual" | "sdpa"` flag inside `CausalSelfAttention` keeping manual PyTorch path as the educational default.
-- [ ] **Hour 2:** Run numerical equivalence checks (prefill & KV-cached decode) between `manual` and `F.scaled_dot_product_attention`.
-- [ ] **Hour 3:** Benchmark forward/backward/inference latency & peak memory on CPU and Colab GPU across seq lengths `64, 128, 256, 512`.
-- [ ] **Hour 4:** Write & run `tests/unit/test_sdpa_equiv.py` (outputs match `atol=1e-5` FP32, causal mask preserved with zero future leak, KV-cached path matches).
-- [ ] **Hour 5:** Append `sdpa` flag entry to `docs/DOCUMENTATION_LOG.md`; append comparison table to `docs/BENCHMARKS_LOG.md`; commit.
+- [x] **Hour 1:** Add optional `attn_backend="manual" | "sdpa"` flag inside `CausalSelfAttention` keeping manual PyTorch path as the educational default. *(Done 2027-01-01: `attention.py` + `PIXIRModel.set_attn_backend`.)*
+- [x] **Hour 2:** Run numerical equivalence checks (prefill & KV-cached decode) between `manual` and `F.scaled_dot_product_attention`. *(Done 2027-01-01: FP32 `max_abs_diff <= 1.07e-06`.)*
+- [ ] **Hour 3:** Benchmark forward/backward/inference latency & peak memory on CPU and Colab GPU across seq lengths `64, 128, 256, 512`. *(CPU prefill done 2027-01-01: `1.18×/1.00×/1.78×/2.48×`; Colab T4 GPU SDPA + backward check pending optional Colab run.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_sdpa_equiv.py` (outputs match `atol=1e-5` FP32, causal mask preserved with zero future leak, KV-cached path matches). *(Done 2027-01-01: green in `315 passed in 18.63s`!)*
+- [x] **Hour 5:** Append `sdpa` flag entry to `docs/DOCUMENTATION_LOG.md`; append comparison table to `docs/BENCHMARKS_LOG.md`; commit. *(Logged in Entry `#0054` & `BENCHMARKS_LOG.md` `opt-sdpa-t64/t256/t512`.)*
 
 ### Day 43 — KV-Cache Layout & Precision Experiments *(2027-02-12)*
-- [ ] **Hour 1:** Benchmark pre-allocated contiguous cache vs dynamic `torch.cat` cache to quantify allocation overhead directly!
-- [ ] **Hour 2:** Test `FP32` vs `FP16`/`BF16` KV cache (measure exact memory drop from `4.50 MiB` → `2.25 MiB` @ 512 ctx, speed delta, logit drift).
-- [ ] **Hour 3:** Prototype optional `INT8` per-token/per-channel KV quantization experiment (`1.125 MiB` @ 512 ctx) on an isolated experimental flag.
-- [ ] **Hour 4:** Write & run `tests/unit/test_kv_experiments.py` (all cache modes preserve shapes, FP16/INT8 drift stays inside documented tolerance, default FP32 path untouched).
-- [ ] **Hour 5:** Append experiment entries to `docs/DOCUMENTATION_LOG.md`; record full numbers in `docs/BENCHMARKS_LOG.md`; commit.
+- [x] **Hour 1:** Benchmark pre-allocated contiguous cache vs dynamic `torch.cat` cache to quantify allocation overhead directly! *(Done 2027-01-01 CPU `128+64`: `dynamic_cat 170.3 tok/s` vs `prealloc_fp32 128.9 tok/s` — L1/L2 cache hot win logged honestly!)*
+- [x] **Hour 2:** Test `FP32` vs `FP16`/`BF16` KV cache (measure exact memory drop from `4.50 MiB` → `2.25 MiB` @ 512 ctx, speed delta, logit drift). *(Done 2027-01-01: `prealloc_fp16 166.4 tok/s`, `2.25 MiB`, `max_diff=8.10e-05`!)*
+- [x] **Hour 3:** Prototype optional `INT8` per-token/per-channel KV quantization experiment (`1.125 MiB` @ 512 ctx) on an isolated experimental flag. *(Done 2027-01-01: `kv_quant.py` `Int8KVCache` — `1.125 MiB` data / `1.266 MiB` total w/ FP32 scales, `85.7 tok/s`, `max_diff=2.27e-03`.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_kv_experiments.py` (all cache modes preserve shapes, FP16/INT8 drift stays inside documented tolerance, default FP32 path untouched). *(Done 2027-01-01: green in `315 passed in 18.63s`!)*
+- [x] **Hour 5:** Append experiment entries to `docs/DOCUMENTATION_LOG.md`; record full numbers in `docs/BENCHMARKS_LOG.md`; commit. *(Logged in Entry `#0054` & `BENCHMARKS_LOG.md` `opt-kv-dyncat/fp16/int8`.)*
 
 ### Day 44 — Weight Quantization & Context-Window Study *(2027-02-13)*
-- [ ] **Hour 1:** Run dynamic INT8 / weight-only quantization experiment on `PIXIR-4180K` Linear layers; measure checkpoint size, RAM, and CPU `tokens/sec`.
-- [ ] **Hour 2:** Evaluate quantized model on Stage 3 validation perplexity + grammar task accuracy (keep only if quality drop is acceptable!).
-- [ ] **Hour 3:** Document a small empirical RoPE scaling / context-extension feasibility note (> 512 tokens) verifying why KV caching alone isn't enough.
-- [ ] **Hour 4:** Write & run `tests/unit/test_quant_sanity.py` (quantized model loads, finite logits, passes core sanity prompts, size strictly smaller than FP32).
-- [ ] **Hour 5:** Append quantization & context-study entries to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit.
+- [x] **Hour 1:** Run dynamic INT8 / weight-only quantization experiment on `PIXIR-4180K` Linear layers; measure checkpoint size, RAM, and CPU `tokens/sec`. *(Done 2027-01-01: `quantize.py` `Int8WeightOnlyLinear` — `15.97 → 8.58 MiB (-46.3%)`, `128.9 → 100.1 tok/s`, tied emb kept FP32.)*
+- [ ] **Hour 2:** Evaluate quantized model on Stage 3 validation perplexity + grammar task accuracy (keep only if quality drop is acceptable!). *(Random-init `max_diff=0.0210, cos=0.999889` checked; trained `v0.2-instruct` Stage 3 ppl + grammar eval pending Colab Drive run.)*
+- [x] **Hour 3:** Document a small empirical RoPE scaling / context-extension feasibility note (> 512 tokens) verifying why KV caching alone isn't enough. *(Done 2027-01-01 in `docs/RESEARCH_NOTES.md` §4; `T=513` error verified.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_quant_sanity.py` (quantized model loads, finite logits, passes core sanity prompts, size strictly smaller than FP32). *(Done 2027-01-01: green in `315 passed in 18.63s`; random-init argmax threshold rationale in `#0054`.)*
+- [x] **Hour 5:** Append quantization & context-study entries to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit. *(Logged in Entry `#0054` & `BENCHMARKS_LOG.md` `opt-w-int8`.)*
 
 ### Day 45 — Research Synthesis & Optimization Lock *(2027-02-14)*
-- [ ] **Hour 1:** Document exploratory notes (future v2 ideas, NOT v1 promises) on tokenizer fertility, speculative decoding, distillation, and hybrid RAG embeddings.
-- [ ] **Hour 2:** Decide which verified Phase 9 optimizations become defaults in `v1.0` (must beat baseline on speed/mem AND pass quality gate — ADR-008!).
-- [ ] **Hour 3:** Clean up dead experimental toggles or clearly isolate experimental flags behind config options.
-- [ ] **Hour 4:** Run full regression suite (`pytest -m "not live" -q` + Worker + Web) confirming zero regressions from Phase 9 changes.
-- [ ] **Hour 5:** Append research summary & ADR-008 to `docs/DOCUMENTATION_LOG.md` / `docs/DECISIONS.md`; mark Phase 9 complete; commit.
+- [x] **Hour 1:** Document exploratory notes (future v2 ideas, NOT v1 promises) on tokenizer fertility, speculative decoding, distillation, and hybrid RAG embeddings. *(Done 2027-01-01 in `docs/RESEARCH_NOTES.md` §5.)*
+- [x] **Hour 2:** Decide which verified Phase 9 optimizations become defaults in `v1.0` (must beat baseline on speed/mem AND pass quality gate — ADR-008!). *(Done 2027-01-01: `ADR-008` in `docs/DECISIONS.md`.)*
+- [x] **Hour 3:** Clean up dead experimental toggles or clearly isolate experimental flags behind config options. *(Done 2027-01-01: `manual` default; `Int8KVCache` & `Int8WeightOnlyLinear` isolated.)*
+- [x] **Hour 4:** Run full regression suite (`pytest -m "not live" -q` + Worker + Web) confirming zero regressions from Phase 9 changes. *(Done 2027-01-01: `315 passed in 18.63s` + Worker `4 passed` + Web `7 passed`!)*
+- [ ] **Hour 5:** Append research summary & ADR-008 to `docs/DOCUMENTATION_LOG.md` / `docs/DECISIONS.md`; mark Phase 9 complete; commit. *(Entry `#0054` & `ADR-008` written; final Phase 9 closeout tick pending Colab Day 42/44 checks or owner sign-off to move to Phase 10.)*
 
 ---
 

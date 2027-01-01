@@ -101,6 +101,13 @@
 | Exp ID | Date | Hypothesis | Change vs Baseline | Speed Delta | Memory Delta | Quality / PPL Delta | Keep? | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | *(Phase 9)* | — | SDPA vs Manual | — | — | — | — | — | Expected Day 42 |
+| `opt-sdpa-t64` | 2027-01-01 | SDPA prefill (`T=64`) beats manual CPU | `attn_backend="sdpa"` vs `"manual"` | **`1.18×`** (`12.31 → 10.45 ms`) | Lower attn temp | `max_diff=9.24e-07` | **Yes (opt-in)** | ADR-008 (`#0054`) |
+| `opt-sdpa-t256` | 2027-01-01 | SDPA prefill (`T=256`) beats manual CPU | `attn_backend="sdpa"` vs `"manual"` | **`1.78×`** (`89.15 → 50.11 ms`) | Lower attn temp | `max_diff=1.07e-06` | **Yes (opt-in)** | ADR-008 (`#0054`) |
+| `opt-sdpa-t512` | 2027-01-01 | SDPA prefill (`T=512`) beats manual CPU | `attn_backend="sdpa"` vs `"manual"` | **`2.48×`** (`168.17 → 67.81 ms`) | Lower attn temp | `max_diff=1.07e-06` | **Yes (opt-in)** | ADR-008 (`#0054`) |
+| `opt-kv-dyncat` | 2027-01-01 | Prealloc vs dynamic `torch.cat` (`128+64` CPU) | `use_cache=True` vs `prealloc_fp32` | `170.3` vs `128.9 tok/s` (`dynamic` faster on tiny CPU!) | Dynamic growth | `0.0` (ref) | Note only | Honest baseline win for L1-hot cat (`#0054`) |
+| `opt-kv-fp16` | 2027-01-01 | FP16 KV cuts RAM 50% at near-peak speed | `KVCache(fp16)` vs `prealloc_fp32` | **`1.29×`** (`128.9 → 166.4 tok/s`) | **`-50%`** (`4.50 → 2.25 MiB`) | `max_diff=8.10e-05` | **Yes (opt-in)** | ADR-008 (`#0054`) |
+| `opt-kv-int8` | 2027-01-01 | INT8 KV cuts RAM >70% | `Int8KVCache` vs `prealloc_fp32` | `0.66×` (`128.9 → 85.7 tok/s`, eager dequant) | **`-71.9%`** (`1.266 MiB` incl. scales) | `max_diff=2.27e-03` | Experimental | Needs fused kernel (`#0054`) |
+| `opt-w-int8` | 2027-01-01 | Weight-only INT8 shrinks model ~2× | `Int8WeightOnlyLinear` vs `FP32` | `0.78×` (`128.9 → 100.1 tok/s`, eager dequant) | **`-46.3%`** (`15.97 → 8.58 MiB`) | `max_diff=0.0210`, `cos=0.999889` | Experimental | Needs fused INT8 GEMM (`#0054`) |
 
 
 ---

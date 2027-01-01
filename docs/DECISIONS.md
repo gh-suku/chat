@@ -46,3 +46,13 @@
 - **Context:** `ADR-002` marked `d_ff=736` (`4,168,512` params) provisional until verified by `scripts/count_params.py` in Phase 2 · Day 6. Audited candidates: `d_ff=736` (`4,168,512`), `d_ff=741` (`4,180,062`), `d_ff=744` (`4,186,992`), and bias-free linear `d_ff=745` (`4,179,072`).
 - **Decision:** Lock `d_ff = 744`, `use_bias = True`, `ln_bias = True`, `tie_embeddings = True` (`config_hash` prefix `4c68278a1604`). Exact total trainable parameters = **`4,186,992`** (`+6,992` vs 4.18M target).
 - **Consequences:** Hardware-friendly multiple of 8 for tensor-core/GPU matmuls on Colab T4, preserves tied embeddings (saves **1,572,864** params), and leaves KV-cache memory unchanged (`2.25 MiB` @ 512 ctx, `FP16`, `B=1`). `ARCHITECTURE.md` will be updated during the Phase 2 audit (Day 11).
+
+
+### ADR-008: Phase 9 Optimization Lock — Keep Manual Default, Adopt Opt-In `SDPA` & `FP16` KV Cache
+- **Status:** Accepted (2027-01-01)
+- **Context:** Phase 9 benchmarked `SDPA` vs `manual` attention, dynamic `torch.cat` vs pre-allocated `FP32`/`FP16`/`INT8` KV caches, and `Int8WeightOnlyLinear` against reproducible baselines on `PIXIR-4180K` (logged in `BENCHMARKS_LOG.md` & `RESEARCH_NOTES.md`).
+- **Decision:**
+  1. Keep `attn_backend="manual"` as the default (Rule 3 educational transparency), and expose opt-in **`attn_backend="sdpa"`** (`2.48×` faster CPU prefill @ `T=512`, `max_abs_diff = 1.07e-06`).
+  2. Recommend **`FP16` KV cache** (`2.25 MiB`, `166.4 tok/s` CPU, `max_diff = 8.10e-05`, `-27.6%` T4 VRAM vs no-cache) when bounded memory matters; keep `FP32` default for exactness tests.
+  3. Keep **`Int8KVCache`** (`1.266 MiB`, `85.7 tok/s`) and **`Int8WeightOnlyLinear`** (`8.58 MiB`, `-46.3%`, `100.1 tok/s`) isolated as **experimental** flags until backed by fused INT8 kernels.
+- **Consequences:** Zero risk to existing baseline tests; adopters gain verified `SDPA` prefill and `FP16` KV memory wins without degrading quality or hiding manual Transformer internals.

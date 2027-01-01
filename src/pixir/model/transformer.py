@@ -151,6 +151,11 @@ class PIXIRModel(nn.Module):
         """Instantiate a fresh ``PIXIRModel`` from a ``PIXIRConfig``."""
         return cls(config)
 
+    def set_attn_backend(self, backend: str) -> None:
+        """Set attention backend (``'manual'`` or ``'sdpa'``) on every decoder block."""
+        for block in self.blocks:
+            block.attn.set_attn_backend(backend)
+
     def dedup_state_dict(self, *, dtype: torch.dtype | None = None) -> dict[str, torch.Tensor]:
         """Return a safetensors-safe state dict without duplicating tied weights."""
         state: dict[str, torch.Tensor] = {}
