@@ -30,7 +30,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
-| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `8 / 30h` |
+| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `15 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`63 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`70 / 240h`** |
 
 ---
 
@@ -203,16 +203,26 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ### Day 13 — Tokenization Cache, Sequence Packing & DataLoader *(2027-01-13)*
 - [x] **Hour 1:** Implement `scripts/prepare_pretrain_data.py` to tokenize cleaned splits once into compact memory-mapped binary token arrays (`uint16`, since vocab `8192 < 65535`!). *(Done 2027-01-01; pending live Colab run of ~325 MiB `fineweb-edu`.)*
 - [x] **Hour 2:** Implement `src/pixir/training/packer.py` & `dataset.py` (slice continuous packed stream with `EOS` separators into exact `512`-token windows returning `(x, y)` where `y` = `x` shifted by 1). *(Done 2027-01-01.)*
-- [ ] **Hour 3:** Configure PyTorch `DataLoader` (reproducible shuffle seed, pinned memory on CUDA, worker-safe RNG) and inspect decoded sample batches visually to verify correctness. *(Code done in `dataset.py`; awaiting owner Colab run of `prepare_pretrain_data.py` to inspect real Stage 1 window!)*
+- [x] **Hour 3:** Configure PyTorch `DataLoader` (reproducible shuffle seed, pinned memory on CUDA, worker-safe RNG) and inspect decoded sample batches visually to verify correctness. *(Done 2027-01-01 on Colab `1a8276d`: `train.bin` = `74,961,929` toks / `146,410` windows, `val.bin` = `3,954,977` toks / `7,724` windows, window 0 readable Mickey Mouse history prose!)*
 - [x] **Hour 4:** Write & run `tests/unit/test_dataset.py` (exact `uint16` range check, packed length == `512`, `y[t] == x[t+1]` alignment, zero train/val bleed, DataLoader batch shapes `[B, 512]`). *(Done 2027-01-01: `222 passed in 9.00s` across `tests/unit`.)*
-- [ ] **Hour 5:** Append `packer.py`, `dataset.py`, `prepare_pretrain_data.py` to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 5:** Append `packer.py`, `dataset.py`, `prepare_pretrain_data.py` to `docs/DOCUMENTATION_LOG.md`; commit. *(Done 2027-01-01: logged as `#0031` & `#0032` with exact SHA-256 manifests!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 13 block; Phase 3 `10 / 30h`)
+  - **Tests run & result:** `pytest tests/unit -q -> 222 passed in 9.00s`
+  - **Doc log entry ID(s):** `#0031`, `#0032`
+  - **Blockers / carry-over for tomorrow:** `None`
 
 ### Day 14 — Training Loop, LR Schedule & Drive Checkpointing *(2027-01-14)*
-- [ ] **Hour 1:** Implement `src/pixir/training/optim.py` (AdamW param groups: weight decay on 2D matrices only, 0 decay on LayerNorm/biases; linear warmup + cosine LR decay).
-- [ ] **Hour 2:** Implement `src/pixir/training/checkpoint.py` (atomic save/load of model, optimizer, scheduler, global step, best val loss, Python/NumPy/Torch RNG states to Google Drive).
-- [ ] **Hour 3:** Implement `src/pixir/training/train_pretrain.py` (gradient accumulation, grad clipping `1.0`, optional AMP `fp16`/`bf16`, periodic logging, checkpointing).
-- [ ] **Hour 4:** Write & run `tests/unit/test_checkpoint.py` & `test_optim.py` (warmup/cosine curve points, weight-decay group separation, save → reload resumes exact step & identical next-batch loss!).
-- [ ] **Hour 5:** Append `optim.py`, `checkpoint.py`, `train_pretrain.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/training/optim.py` (AdamW param groups: weight decay on 2D matrices only, 0 decay on LayerNorm/biases; linear warmup + cosine LR decay). *(Done 2027-01-01.)*
+- [x] **Hour 2:** Implement `src/pixir/training/checkpoint.py` (atomic save/load of model, optimizer, scheduler, global step, best val loss, Python/NumPy/Torch RNG states to Google Drive). *(Done 2027-01-01.)*
+- [x] **Hour 3:** Implement `src/pixir/training/train_pretrain.py` (gradient accumulation, grad clipping `1.0`, optional AMP `fp16`/`bf16`, periodic logging, checkpointing). *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_checkpoint.py` & `test_optim.py` (warmup/cosine curve points, weight-decay group separation, save → reload resumes exact step & identical next-batch loss!). *(Done 2027-01-01: `229 passed in 9.92s` across `tests/unit`.)*
+- [x] **Hour 5:** Append `optim.py`, `checkpoint.py`, `train_pretrain.py` entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0033`; ready for owner push.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 14 block; Phase 3 `15 / 30h`)
+  - **Tests run & result:** `pytest tests/unit -q -> 229 passed in 9.92s`
+  - **Doc log entry ID(s):** `#0033`
+  - **Blockers / carry-over for tomorrow:** `None` (next: Day 15 `eval.py`, `notebooks/01_pretrain_colab.ipynb`, & Colab disconnect/resume drill!)
 
 ### Day 15 — Validation, Sample Generation & Colab Dry Run *(2027-01-15)*
 - [ ] **Hour 1:** Implement `src/pixir/training/eval.py` (no-grad validation loss & perplexity `exp(val_loss)` across fixed val batches, plus periodic greedy text sample logger).

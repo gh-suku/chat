@@ -927,3 +927,60 @@
 - **Follow-ups / Known Limitations:**
   - Owner to push Day 13 and run `scripts/prepare_pretrain_data.py` on Google Colab to build the ~325 MiB (`~84M` token) Stage 1 dataset in `/content/drive/MyDrive/chatPixir/data/processed/pretrain_fineweb_v1` and inspect sample window 0.
   - Next after Colab data pack: **Phase 3 · Day 14** (`optim.py`, atomic Drive `checkpoint.py`, and `train_pretrain.py`)!
+
+
+---
+
+### Entry #0032 — Close Day 13 & Record Verified Stage 1 `78.9M`-Token Dataset Manifest (`1a8276d`)
+- **Date / Time:** 2027-01-01 16:14 (+05:30)
+- **Schedule Slot:** Phase 3 · Day 13 · Hours 3 & 5
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0030, #0031`
+- **Files & Symbols Touched:**
+  - `TRACKER.md` — closed Day 13 Hours 3 & 5 (`Phase 3`: `10 / 30h`, `TOTAL`: `65 / 240h`)
+  - *(Google Drive artifacts, not in Git)* `/content/drive/MyDrive/chatPixir/data/processed/pretrain_fineweb_v1/{train.bin,val.bin,manifest.json}`
+- **What Was Added / Changed:**
+  - Recorded the live Colab Stage 1 dataset pack generated from commit `1a8276d`.
+- **Why It Was Added / Changed:**
+  - Preserve full dataset provenance, SHA-256 checksums, zero-overlap verification, and Chinchilla token count before launching Stage 1 training.
+- **How It Works (Verified Colab Output):**
+  - Source: `HuggingFaceFW/fineweb-edu` (`sample-10BT`, `train`, `ODC-By v1.0`), `skip_docs=11070`, `excluded_hashes_count=11069`.
+  - Cleaning: `input=69,861 → kept=69,459` (`dropped_long=397`, `dropped_dup=5`, `zero_overlap_verified=true`).
+  - `train.bin`: `65,986` docs · **`74,961,929` tokens** · `146,410` windows @ `seq_len=512` · `149,923,858` bytes · SHA-256 `52780614ef0e794df0f43de5baf442d6dadf1add2eaeeed54c0187d9732a5356`.
+  - `val.bin`: `3,473` docs · **`3,954,977` tokens** · `7,724` windows @ `seq_len=512` · `7,909,954` bytes · SHA-256 `d451f69896a920a21e9f1642e50db2bc44218ec5cbffd08cc02a0da17e0fb81f`.
+  - Total: **`78,916,906` tokens** (~`18.8×` `4.187M` params). Visual window 0 preview confirmed clean English prose (`'History of Mickey Mouse...'`).
+- **Tests Written & Verification:**
+  - `N/A — docs/manifest closeout` (Day 13 code verified green in Entry `#0031`: `222 passed in 9.00s`).
+- **Follow-ups / Known Limitations:**
+  - Proceeds straight into Day 14 (`optim.py`, `checkpoint.py`, `train_pretrain.py`).
+
+
+---
+
+### Entry #0033 — Implement AdamW/Cosine Schedule (`optim.py`), Atomic Drive Checkpointing (`checkpoint.py`) & Pretrain Loop (`train_pretrain.py`)
+- **Date / Time:** 2027-01-01 16:15 (+05:30)
+- **Schedule Slot:** Phase 3 · Day 14 · Hours 1–5
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0032`
+- **Files & Symbols Touched:**
+  - `src/pixir/training/optim.py` — `build_adamw_optimizer`, `get_cosine_lr`, `CosineWarmupScheduler`
+  - `src/pixir/training/checkpoint.py` — `capture_rng_state`, `restore_rng_state`, `save_checkpoint`, `load_checkpoint`, `rotate_checkpoints`
+  - `src/pixir/training/train_pretrain.py` — `TrainConfig`, `train_one_step`, `run_pretrain`
+  - `tests/unit/test_optim.py` — 3 test functions covering exact decay/no-decay grouping (`4,186,992` tied once), cosine warmup curve points, and scheduler state resume
+  - `tests/unit/test_checkpoint.py` — 4 test functions covering exact save/reload resume (`loss abs=1e-7`, RNG match, tied storage), config mismatch guard, rotation preserving `best.pt`/`latest.pt`, grad accumulation/clipping, and 6-step resume loop
+  - `TRACKER.md` — ticked Day 14 Hours 1–5 (`Phase 3`: `15 / 30h`, `TOTAL`: `70 / 240h`)
+- **What Was Added / Changed:**
+  - Built the complete Stage 1 optimization, Drive-crash-safe atomic checkpointing (with full Python/NumPy/PyTorch/CUDA RNG snapshot & restoration), and causal LM training loop supporting gradient accumulation, gradient clipping (`1.0`), AMP (`fp16` with `GradScaler` or `bf16`), periodic evaluation hooks, and checkpoint rotation.
+- **Why It Was Added / Changed:**
+  - Protect Colab T4 training progress against disconnects (Risk Register) and guarantee exact mathematical reproducibility on resume.
+- **How It Works:**
+  - `build_adamw_optimizer` iterates `named_parameters(remove_duplicate=True)`, placing `ndim >= 2` tensors into `weight_decay` and `ndim < 2` (biases, LayerNorm scales) into `0.0`.
+  - `save_checkpoint` writes atomically via `.tmp` + `replace`; `load_checkpoint` uses `weights_only=False` (trusted local/Drive checkpoints only), verifies `model_config`, re-ties `lm_head.weight = tok_emb.weight`, restores optimizer/scheduler/RNG (casting CPU RNG back to `torch.uint8`).
+  - `rotate_checkpoints` deletes oldest `step_*.pt` files beyond `keep_last` without ever removing `best.pt` or `latest.pt`.
+- **Tests Written & Verification:**
+  - Files: `tests/unit/test_optim.py`, `tests/unit/test_checkpoint.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`229 passed in 9.92s`** (exit code `0`) — incl. exact next-batch loss resume match (`abs=1e-7`).
+- **Follow-ups / Known Limitations:**
+  - Commit & push Day 14 to `origin/main`.
+  - Next: **Phase 3 · Day 15** (`src/pixir/training/eval.py`, `notebooks/01_pretrain_colab.ipynb`, `tests/unit/test_eval.py`, & Colab 50→100 step disconnect/resume drill — right before launching full Stage 1 pretraining on **Day 16**!).
