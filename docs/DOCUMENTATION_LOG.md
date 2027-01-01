@@ -1293,5 +1293,39 @@
   - Owner to push Day 20 and run `notebooks/02_sft_colab.ipynb` (or the inline Colab snippet provided) on Tesla T4 (~3 min), then paste the final JSON summary + side-by-side `comparison` outputs so we log Stage 2 SFT metrics in `docs/BENCHMARKS_LOG.md`, close Day 20 (`15 / 20h`), and start **Day 21** (`task_eval.py`, failure-mode catalog, & HF `v0.2-instruct` release!).
 
 
+---
+
+### Entry #0044 — Close Day 20 SFT (`val_loss=2.7769`, `ppl=16.07`), Fix Prompt-Inclusive Rep. Penalty, & Implement Day 21 `task_eval.py`
+- **Date / Time:** 2027-01-01 17:45 (+05:30)
+- **Schedule Slot:** Phase 4 · Day 20 · Hours 2, 3, 5 + Day 21 · Hours 1 & 4
+- **Change Type:** `ADDED` / `FIXED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0043`
+- **Files & Symbols Touched:**
+  - `docs/BENCHMARKS_LOG.md` — appended `sft-v1-run` Stage 2 metrics row
+  - `scripts/train_sft.py` — `_sample_chat_reply` (changed `repetition_penalty` to track `generated_ids` only instead of `ids`)
+  - `src/pixir/training/task_eval.py` — `DEFAULT_GRAMMAR_FIXTURES`, `DEFAULT_UNSEEN_PROBES`, `normalize_for_match`, `compute_exact_match_accuracy`, `compute_token_f1`, `compute_repetition_rate`, `compute_mean_repetition_rate`, `generate_reply`, `evaluate_task_predictions`, `evaluate_sft_test_loss`
+  - `scripts/eval_sft.py` — Stage 3 CLI computing held-out `sft_test.jsonl` loss/ppl (overall + per-task), generation eval (`exact_match`, `normalized_accuracy`, `mean_token_f1`, `mean_repetition_rate`, `empty_rate`), grammar fixtures, and unseen probes (`greedy` vs `greedy_rep115` with `penalize_prompt=False`)
+  - `tests/unit/test_task_eval.py` — 4 unit tests verifying exact accuracy, normalization, token F1, duplicate n-gram ratio formula, per-task aggregation, deterministic greedy decoding, and `model.training` restoration
+  - `TRACKER.md` — closed Day 20 (`15 / 20h`) and ticked Day 21 Hours 1 & 4 (`Phase 4`: `17 / 20h`, `TOTAL`: `102 / 240h`)
+- **What Was Added / Changed:**
+  - Recorded live Colab T4 Stage 2 SFT run (`b5fbf48`, `~7 min`, `1,410` steps / `3` epochs, `3,424,490` assistant tokens / `23,084,544` total tokens, `0` dropped, `0` truncated): `train_loss: 3.7120 -> 2.6797`, `val_loss: 3.1773 (step 100) -> 2.7769 (step 1410, ppl=16.07)` with monotonic improvement at every eval (`bad_evals=0/4` — did not plateau yet).
+  - Fixed a real decoding bug in `scripts/train_sft.py` `_sample_chat_reply`: applying `repetition_penalty=1.15` to `set(ids)` penalized words already present in the **user prompt**, suppressing valid copied words during grammar correction / simplification / rewriting (`"i has a apple yesterday"` -> ``"`anthon"``). Now penalizes only `generated_ids` (keep this exact design lesson for Phase 5 `src/pixir/inference/sampling.py`!).
+  - Implemented the complete Stage 3 evaluation suite (`task_eval.py` + `scripts/eval_sft.py`) defaulting to `temperature=0.0` greedy and `penalize_prompt=False`.
+- **Why It Was Added / Changed:**
+  - Measure honest held-out quality across all 6 tasks (and separate training quality from sampling bugs) before exporting `v0.2-instruct` to Hugging Face Hub.
+- **How It Works:**
+  - `compute_repetition_rate(text, n=4)` computes `(len(ngrams) - len(set(ngrams))) / len(ngrams)` over lowercased normalized words.
+  - `compute_token_f1` computes normalized bag-of-words F1; `evaluate_task_predictions` aggregates `count`, `exact_match`, `normalized_accuracy`, `mean_token_f1`, `mean_repetition_rate`, and `empty_rate` overall and per `task_type`.
+  - `evaluate_sft_test_loss` runs `evaluate_model` (`ignore_index=-100`) on `sft_test.jsonl` both overall and grouped by `task_type`.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_task_eval.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`259 passed in 10.83s`** (exit code `0`) — 255 existing + 4 new Day 21 tests.
+- **Follow-ups / Known Limitations:**
+  - Owner to push Day 20/21 updates and run `scripts/eval_sft.py` on Colab T4 against `checkpoints/sft_v1/best.pt` and `data/sft_v1/sft_test.jsonl`.
+  - Based on the real Stage 3 metrics + greedy grammar outputs: either run 1 quick longer/tuned SFT pass (e.g. `epochs=6` since `val_loss` was still monotonically dropping at `step=1410`!) or immediately export `v0.2-instruct` to `Sudhanshuu/pixir-4180k` with updated model card metrics and close Phase 4!
+
+
+
 
 

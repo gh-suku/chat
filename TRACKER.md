@@ -31,14 +31,14 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
-| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | In Progress | `12 / 20h` |
+| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | In Progress | `17 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`97 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`102 / 240h`** |
 
 ---
 
@@ -290,16 +290,21 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 
 ### Day 20 — Stage 2 SFT Training Run *(2027-01-20)*
 - [x] **Hour 1:** Implement `src/pixir/training/train_sft.py` (loads `v0.1-base` checkpoint, lower LR, early stopping on SFT val loss, Drive checkpoints). *(Done 2027-01-01: `SFTTrainConfig`, `EarlyStopper`, `sft_train_one_step`, `run_sft`, weights-only base init + full SFT resume.)*
-- [ ] **Hour 2:** Build `notebooks/02_sft_colab.ipynb` and run Stage 2 fine-tuning on Colab GPU. *(Notebook & `scripts/train_sft.py` built 2027-01-01; pending live Colab T4 run of `sft_v1`!)*
-- [ ] **Hour 3:** Compare side-by-side outputs (`v0.1-base` vs `v0.2-instruct`) on identical prompts: `"Fix the grammar: i has a apple"`, rewrite requests, drafting, simple QA. *(Wired into `scripts/train_sft.py --compare` / Cell 3 of `02_sft_colab.ipynb`; pending live output!)*
+- [x] **Hour 2:** Build `notebooks/02_sft_colab.ipynb` and run Stage 2 fine-tuning on Colab GPU. *(Done 2027-01-01 on T4 `b5fbf48`: 1,410 steps / 3 epochs in ~7m, monotonic `val_loss: 3.1773 -> 2.7769`, `ppl=16.07`, `bad_evals=0/4`, `0` trunc/drop!)*
+- [x] **Hour 3:** Compare side-by-side outputs (`v0.1-base` vs `v0.2-instruct`) on identical prompts: `"Fix the grammar: i has a apple"`, rewrite requests, drafting, simple QA. *(Done 2027-01-01: simplify & polite-rewrite stayed on-topic and stopped on `<EOS>`; caught prompt-inclusive `rep_penalty=1.15` bug hurting grammar/QA probes — fixed in `#0044`!)*
 - [x] **Hour 4:** Write & run `tests/unit/test_train_sft_step.py` (confirms only assistant-masked tokens contribute to loss, early stopping triggers on flat/rising val loss fixture, weights diverge cleanly from base). *(Done 2027-01-01: `255 passed in 13.61s` across full offline suite!)*
-- [ ] **Hour 5:** Append `train_sft.py` & SFT observations to `docs/DOCUMENTATION_LOG.md`; record SFT loss/val metrics in `docs/BENCHMARKS_LOG.md`; commit. *(Code logged in Entry `#0043`; closeout + `BENCHMARKS_LOG.md` row pending live Colab T4 run output!)*
+- [x] **Hour 5:** Append `train_sft.py` & SFT observations to `docs/DOCUMENTATION_LOG.md`; record SFT loss/val metrics in `docs/BENCHMARKS_LOG.md`; commit. *(Done 2027-01-01: `sft-v1-run` logged in `BENCHMARKS_LOG.md`, Entry `#0044` appended!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 20 block; Phase 4 `15 / 20h`)
+  - **Tests run & result:** `pytest -m "not live" -q -> 259 passed in 10.83s` (incl. Day 21 `test_task_eval.py`)
+  - **Doc log entry ID(s):** `#0043`, `#0044`
+  - **Blockers / carry-over for tomorrow:** `None` (verify greedy / assistant-only rep-penalty outputs in Day 21 `eval_sft.py` before deciding whether to run a 2nd SFT pass or export `v0.2-instruct`!)
 
 ### Day 21 — Stage 3 Evaluation Suite & `v0.2-instruct` Release *(2027-01-21)*
-- [ ] **Hour 1:** Implement `src/pixir/training/task_eval.py` computing val loss, perplexity, exact/normalized task accuracy (grammar fixtures), repetition rate (n-gram dup ratio), and unseen generalization probes.
-- [ ] **Hour 2:** Run full Stage 3 evaluation on held-out test set; catalog concrete failure modes honestly (hallucinations, repetition loops, length limits).
+- [x] **Hour 1:** Implement `src/pixir/training/task_eval.py` computing val loss, perplexity, exact/normalized task accuracy (grammar fixtures), repetition rate (n-gram dup ratio), and unseen generalization probes. *(Done 2027-01-01 + `scripts/eval_sft.py` CLI, default greedy & `penalize_prompt=False`.)*
+- [ ] **Hour 2:** Run full Stage 3 evaluation on held-out test set; catalog concrete failure modes honestly (hallucinations, repetition loops, length limits). *(Pending live Colab run of `scripts/eval_sft.py` on `sft_test.jsonl`!)*
 - [ ] **Hour 3:** Export `v0.2-instruct` to Hugging Face Hub (`pixir-4180k`) with updated model card evaluation numbers & tag.
-- [ ] **Hour 4:** Write & run `tests/unit/test_task_eval.py` (synthetic perfect/repetitive/wrong fixtures yield exact expected accuracy & repetition scores) + full `pytest tests/unit -q`.
+- [x] **Hour 4:** Write & run `tests/unit/test_task_eval.py` (synthetic perfect/repetitive/wrong fixtures yield exact expected accuracy & repetition scores) + full `pytest tests/unit -q`. *(Done 2027-01-01: `259 passed in 10.83s` across full offline suite!)*
 - [ ] **Hour 5:** Append `task_eval.py` & failure-mode summary to `docs/DOCUMENTATION_LOG.md`; append Stage 3 metrics to `docs/BENCHMARKS_LOG.md`; mark Phase 4 complete; commit & tag `v0.2-instruct`.
 
 ---

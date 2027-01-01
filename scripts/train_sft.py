@@ -54,6 +54,7 @@ def _sample_chat_reply(
     max_ctx = model.config.max_seq_len
     prompt_str = format_prompt_prefix(instruction, user_input)
     ids = [tokenizer.bos_token_id, *tokenizer.encode(prompt_str, max_length=max_ctx - 1, truncate=True)]
+    generated_ids: list[int] = []
     was_training = model.training
     try:
         model.eval()
@@ -62,8 +63,10 @@ def _sample_chat_reply(
                 ctx = torch.tensor([ids[-max_ctx:]], dtype=torch.long, device=device)
                 logits, _ = model(ctx)
                 next_logits = logits[0, -1, :].float()
-                if repetition_penalty > 1.0:
-                    for seen_id in set(ids):
+                if repetition_penalty > 1.0 and generated_ids:
+                    # Penalize ONLY already-generated assistant tokens so grammar/rewrite
+                    # tasks remain free to copy valid words from the user prompt.
+                    for seen_id in set(generated_ids):
                         if next_logits[seen_id] > 0:
                             next_logits[seen_id] /= repetition_penalty
                         else:
@@ -82,6 +85,7 @@ def _sample_chat_reply(
                 if next_id == tokenizer.eos_token_id:
                     break
                 ids.append(next_id)
+                generated_ids.append(next_id)
     finally:
         model.train(was_training)
 
