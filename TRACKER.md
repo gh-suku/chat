@@ -29,7 +29,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
-| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | In Progress | `15 / 30h` |
+| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | In Progress | `20 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`40 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`45 / 240h`** |
 
 ---
 
@@ -149,11 +149,16 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (next: Day 9 `ffn.py` & `block.py`; Colab GPU check scheduled on Day 11!)
 
 ### Day 9 — LayerNorm, GELU FFN & Decoder Block *(2027-01-09)*
-- [ ] **Hour 1:** Implement `src/pixir/model/ffn.py` (`FeedForward`: `Linear(192, d_ff) → GELU → Linear(d_ff, 192) → dropout`). Verify exact math and GELU activation.
-- [ ] **Hour 2:** Implement `src/pixir/model/block.py` (`DecoderBlock` using Pre-LayerNorm: `x + attn(ln1(x))` then `x + ffn(ln2(x))`).
-- [ ] **Hour 3:** Verify residual gradient highway behavior manually with print/hook inspection across 1 and 6 stacked blocks (no vanishing/exploding initial norms).
-- [ ] **Hour 4:** Write & run `tests/unit/test_ffn_block.py` (shapes, Pre-LN mean≈0/var≈1 check, residual identity when sublayer weights zeroed, backward gradients reach `ln1`, `attn`, `ln2`, `ffn`).
-- [ ] **Hour 5:** Append `ffn.py` & `block.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/model/ffn.py` (`FeedForward`: `Linear(192, d_ff) → GELU → Linear(d_ff, 192) → dropout`). Verify exact math and GELU activation. *(Done 2027-01-01: `d_ff=744`, `286,632` params, exact erf GELU verified.)*
+- [x] **Hour 2:** Implement `src/pixir/model/block.py` (`DecoderBlock` using Pre-LayerNorm: `x + attn(ln1(x))` then `x + ffn(ln2(x))`). *(Done 2027-01-01: `435,624` params/block.)*
+- [x] **Hour 3:** Verify residual gradient highway behavior manually with print/hook inspection across 1 and 6 stacked blocks (no vanishing/exploding initial norms). *(Done 2027-01-01: fwd norms `[14.34..16.57]`, `w_o` grad norms `[0.2701..0.2106]` across all 6 blocks.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_ffn_block.py` (shapes, Pre-LN mean≈0/var≈1 check, residual identity when sublayer weights zeroed, backward gradients reach `ln1`, `attn`, `ln2`, `ffn`). *(Done 2027-01-01: `183 passed in 5.74s` across `tests/unit`.)*
+- [x] **Hour 5:** Append `ffn.py` & `block.py` entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0026`; ready for owner push.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 9 block; Phase 2 `20 / 30h`)
+  - **Tests run & result:** `pytest tests/unit -q -> 183 passed in 5.74s`
+  - **Doc log entry ID(s):** `#0026`
+  - **Blockers / carry-over for tomorrow:** `None` (next: Day 10 full `PIXIRModel`, weight init, live `4,186,992` param audit & overfit-1-batch test!)
 
 ### Day 10 — Full `PIXIRModel`, Weight Init & Overfit-1-Batch Sanity *(2027-01-10)*
 - [ ] **Hour 1:** Implement `src/pixir/model/transformer.py` (`PIXIRModel`: token emb, 6 `DecoderBlock`s, final `ln_f`, tied LM head using `F.linear(x, tok_emb.weight)`).

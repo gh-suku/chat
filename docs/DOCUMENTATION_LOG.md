@@ -744,3 +744,35 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Day 8 to `origin/main`.
   - Next: **Phase 2 · Day 9** (`src/pixir/model/ffn.py` & `src/pixir/model/block.py`). Colab T4 verification is scheduled on **Day 11** once the full `PIXIRModel` is assembled.
+
+
+---
+
+### Entry #0026 — Implement & Test `FeedForward` (`ffn.py`) and Pre-LN `DecoderBlock` (`block.py`)
+- **Date / Time:** 2027-01-01 15:52 (+05:30)
+- **Schedule Slot:** Phase 2 · Day 09 · Hours 1–5
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0025`
+- **Files & Symbols Touched:**
+  - `src/pixir/model/ffn.py` — `FeedForward`
+  - `src/pixir/model/block.py` — `DecoderBlock`
+  - `tests/unit/test_ffn_block.py` — 5 test functions (7 parametrized cases) covering exact param counts, exact `erf`-based GELU match, Pre-LN mean/var stats, exact residual identity, shapes & `use_cache`/`past_kv` hook equivalence, backward gradient flow to all sublayers, and 6-block residual highway bounds
+  - `TRACKER.md` — ticked Day 9 Hours 1–5 (`Phase 2`: `20 / 30h`, `TOTAL`: `45 / 240h`)
+- **What Was Added / Changed:**
+  - Added position-wise GELU feed-forward network (`192 -> 744 -> 192` + dropout) and Pre-LayerNorm `DecoderBlock` (`x + attn(ln1(x))`, `x + ffn(ln2(x))`) with `past_kv`/`use_cache` passthrough.
+- **Why It Was Added / Changed:**
+  - Complete the Transformer block building unit before assembling the full 6-layer `PIXIRModel` with tied embeddings and GPT-style scaled initialization in Day 10.
+- **How It Works:**
+  - `FeedForward` uses exact `nn.GELU(approximate="none")`; at locked `d_ff=744, use_bias=True`, has `286,632` params (`143,592 + 143,040`).
+  - `DecoderBlock` applies `nn.LayerNorm(eps=1e-5, bias=config.ln_bias)` before attention and before FFN, preserving direct gradient flow along the unnormalized residual stream (`435,624` params/block; `6 * 435,624 = 2,613,744`).
+  - Residual highway inspection across 6 stacked blocks (`seed=42`, `B=2, T=16, d_model=192`):
+    - Forward L2 norms: `[14.338, 14.728, 15.241, 15.657, 16.146, 16.57]`
+    - `attn.w_o.weight` grad norms: `[0.2701, 0.249, 0.2347, 0.224, 0.214, 0.2106]`
+    - Input `h0` grad norm: `0.0397`
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_ffn_block.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`183 passed in 5.74s`** (exit code `0`) — exact `GELU` match (`atol=1e-6`), exact `torch.equal` residual identity when sublayer output weights zeroed, finite non-zero grads on every parameter in `ln1`, `attn`, `ln2`, `ffn`.
+- **Follow-ups / Known Limitations:**
+  - Commit & push Day 9 to `origin/main`.
+  - Next: **Phase 2 · Day 10** — assemble full `PIXIRModel` (`src/pixir/model/transformer.py`), GPT-style scaled init, live `scripts/count_params.py` check (`4,186,992`!), and the **overfit-1-batch learning sanity test**.
