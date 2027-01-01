@@ -27,7 +27,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 
 | Phase | Name | Days | Hours | Milestone | Status | Completed |
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
-| **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | In Progress | `4 / 10h` |
+| **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | In Progress | `5 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Not Started | `0 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`4 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`5 / 240h`** |
 
 ---
 
@@ -49,7 +49,12 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 - [x] **Hour 2:** Create folder skeleton (`configs/`, `src/pixir/{tokenizer,model,training,inference,search,api,utils}/`, `scripts/`, `notebooks/`, `tests/{unit,integration,smoke}/`). Choose and add `LICENSE` + `.env.example`. *(Done 2027-01-01: MIT `LICENSE` added, `.env.example` created with placeholder vars only, repo skeleton created, HF repo ID set to `Sudhanshuu/pixir-4180k` across active docs.)*
 - [x] **Hour 3:** Set up Python venv, `pyproject.toml`, `requirements.txt` (PyTorch, `tokenizers`, `datasets`, `huggingface_hub`, `safetensors`, `pyyaml`, `pytest`), and implement `src/pixir/utils/config.py` + `configs/model_4180k.yaml`. *(Done 2027-01-01: Python 3.14.0 `.venv` created with `torch 2.16.0+cpu`, `tokenizers 1.0.1`, `datasets 5.2.0`, `huggingface_hub 2.9.0`, `safetensors 0.8.0`, `pyyaml 6.0.5`, `pytest 9.2.0`, editable `pixir 0.1.0`; SPDX license warning fixed. Pending Hour 4 `tests/unit/test_config.py` per Rule 2.)*
 - [x] **Hour 4:** Write & run `tests/unit/test_config.py` (valid load, missing key error, invalid type error, immutability). Run `pytest tests/unit/test_config.py -q`. *(Done 2027-01-01: `45 passed in 0.17s` in `.venv`.)*
-- [ ] **Hour 5:** Append Entry `#0002` to `docs/DOCUMENTATION_LOG.md` documenting `config.py` + repo setup, update Day 1 checkboxes, commit & push.
+- [x] **Hour 5:** Append Entry `#0002` to `docs/DOCUMENTATION_LOG.md` documenting `config.py` + repo setup, update Day 1 checkboxes, commit & push. *(Done 2027-01-01: logged sequentially as `#0002`–`#0006`; Day 1 work pushed in commit `9a7b766` with clean repo hygiene.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (tracked plan block)
+  - **Tests run & result:** `pytest tests/unit/test_config.py -q -> 45 passed in 0.17s`
+  - **Doc log entry ID(s):** `#0002`, `#0003`, `#0004`, `#0005`, `#0006`
+  - **Blockers / carry-over for tomorrow:** `None` (remember to commit/push final Hour 5 sign-off edits to `TRACKER.md` & `docs/DOCUMENTATION_LOG.md`)
 
 ### Day 2 — Seed, Logging & Colab + Drive Bridge *(2027-01-02)*
 - [ ] **Hour 1:** Implement `src/pixir/utils/seed.py` (deterministic Python/NumPy/PyTorch/CUDA seeding) and `src/pixir/utils/logging.py` (structured console/file logger without secrets).
