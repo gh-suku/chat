@@ -864,3 +864,34 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Phase 2 closeout edits (`TRACKER.md`, `docs/BENCHMARKS_LOG.md`, `docs/DOCUMENTATION_LOG.md`).
   - Next: **Phase 3 — Pretraining Pipeline & Foundation Training (Days 12–17 · 30h, Milestone 1!)** starting with **Day 12**: pretraining dataset selection (`DATA_AND_CRAWLER_POLICY.md`), `data_clean.py`, exact-hash dedup, and deterministic train/val split manifests.
+
+
+---
+
+### Entry #0030 — Register Stage 1 Corpus (`fineweb-edu` ~325 MiB) & Implement `data_clean.py` + Tests
+- **Date / Time:** 2027-01-01 16:01 (+05:30)
+- **Schedule Slot:** Phase 3 · Day 12 · Hours 1–5
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0029`
+- **Files & Symbols Touched:**
+  - `docs/DATA_AND_CRAWLER_POLICY.md` — registered Stage 1 pretraining corpus (`HuggingFaceFW/fineweb-edu`, `sample-10BT`, `ODC-By v1.0`, ~325 MiB / ~84M tokens Chinchilla target, `skip_docs=11070`, 95/5 split)
+  - `src/pixir/training/data_clean.py` — `CleanConfig`, `canonical_doc_hash`, `_alpha_ratio`, `clean_and_dedup_docs`, `check_zero_overlap`, `split_train_val`, `write_split_artifacts`
+  - `tests/unit/test_data_clean.py` — 5 test functions (13 parametrized cases) covering config validation, filtering/dedup determinism, pre-seeded exclusion hashes, deterministic disjoint train/val splits, duplicate-leak guard, and manifest/SHA-256 export
+  - `TRACKER.md` — ticked Day 12 Hours 1–5 (`Phase 3`: `5 / 30h`, `TOTAL`: `60 / 240h`)
+- **What Was Added / Changed:**
+  - Selected and logged the Stage 1 pretraining dataset (Option A: `~325 MiB` ≈ `84M` tokens ≈ `20×` `4.187M` params, skipping the first 11,070 tokenizer docs).
+  - Implemented deterministic cleaning, length/alpha-ratio filtering, exact canonical SHA-256 deduplication, zero-overlap verification, train/val splitting, and atomic `train.jsonl`/`val.jsonl`/`split_manifest.json` export.
+- **Why It Was Added / Changed:**
+  - Ensure clean, deduplicated, reproducible, strictly disjoint pretraining train/validation splits (Rule 5) before packing tokens into `uint16` memory-mapped arrays in Day 13.
+- **How It Works:**
+  - Reuses `pixir.tokenizer.normalize.normalize_text`.
+  - `canonical_doc_hash(text)` normalizes text (stripping BOM/invisible chars, composing `NFC`), collapses whitespace, lowercases, and computes SHA-256 — safe even when called directly on raw strings. *(Initial test run caught missing `normalize_text()` inside `canonical_doc_hash` when given raw BOM-prefixed input; fixed immediately and covered by regression assertion!)*
+  - `clean_and_dedup_docs` accepts optional `seen_hashes` so tokenizer/eval hashes can be explicitly excluded.
+  - `split_train_val` uses seeded `random.Random(seed).shuffle` and asserts `check_zero_overlap == 0` before returning.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_data_clean.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`212 passed in 8.80s`** (exit code `0`).
+- **Follow-ups / Known Limitations:**
+  - Commit & push Day 12 to `origin/main`.
+  - Next: **Phase 3 · Day 13** (`scripts/prepare_pretrain_data.py`, `src/pixir/training/packer.py`, `src/pixir/training/dataset.py`, `tests/unit/test_dataset.py`), followed by streaming/tokenizing/packing the ~325 MiB Stage 1 dataset into `chatPixir` Drive on Colab!

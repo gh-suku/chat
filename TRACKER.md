@@ -30,7 +30,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
-| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
+| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `5 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`55 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`60 / 240h`** |
 
 ---
 
@@ -189,11 +189,16 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 3 — Pretraining Pipeline & Foundation Training (Days 12–17 · 30 Hours)
 
 ### Day 12 — Dataset Selection, Cleaning & Deduplication *(2027-01-12)*
-- [ ] **Hour 1:** Choose licensed open English pretraining corpus (small enough for Colab free tier, clean everyday English); record license, source, version in `docs/DATA_AND_CRAWLER_POLICY.md`.
-- [ ] **Hour 2:** Implement `src/pixir/training/data_clean.py` (encoding cleanup, whitespace norm, min/max doc length filter, exact-hash dedup).
-- [ ] **Hour 3:** Implement deterministic train / validation split creator saving split manifests & SHA256 hashes (strictly reserving held-out validation docs).
-- [ ] **Hour 4:** Write & run `tests/unit/test_data_clean.py` (deterministic output, duplicate removal, short/garbage drop, zero exact-overlap between train and val splits).
-- [ ] **Hour 5:** Append `data_clean.py` & dataset choice entry to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Choose licensed open English pretraining corpus (small enough for Colab free tier, clean everyday English); record license, source, version in `docs/DATA_AND_CRAWLER_POLICY.md`. *(Done 2027-01-01: Option A `HuggingFaceFW/fineweb-edu` `sample-10BT`, `ODC-By v1.0`, ~325 MiB / ~84M toks Chinchilla target, `skip_docs=11070`, 95/5 split.)*
+- [x] **Hour 2:** Implement `src/pixir/training/data_clean.py` (encoding cleanup, whitespace norm, min/max doc length filter, exact-hash dedup). *(Done 2027-01-01.)*
+- [x] **Hour 3:** Implement deterministic train / validation split creator saving split manifests & SHA256 hashes (strictly reserving held-out validation docs). *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_data_clean.py` (deterministic output, duplicate removal, short/garbage drop, zero exact-overlap between train and val splits). *(Done 2027-01-01: `212 passed in 8.80s` across `tests/unit`.)*
+- [x] **Hour 5:** Append `data_clean.py` & dataset choice entry to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0030`; ready for owner push.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 12 block; Phase 3 `5 / 30h`)
+  - **Tests run & result:** `pytest tests/unit -q -> 212 passed in 8.80s`
+  - **Doc log entry ID(s):** `#0030`
+  - **Blockers / carry-over for tomorrow:** `None` (next: Day 13 `prepare_pretrain_data.py`, `packer.py`, `dataset.py` — then stream & pack the ~325 MiB `fineweb-edu` dataset on Colab!)
 
 ### Day 13 — Tokenization Cache, Sequence Packing & DataLoader *(2027-01-13)*
 - [ ] **Hour 1:** Implement `scripts/prepare_pretrain_data.py` to tokenize cleaned splits once into compact memory-mapped binary token arrays (`uint16`, since vocab `8192 < 65535`!).
