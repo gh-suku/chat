@@ -1675,3 +1675,38 @@
   - Left honestly open inside Phase 9 (`3h` remaining): Day 42 Hour 3 Colab T4 FP16 `manual` vs `sdpa` benchmark (prefill/backward/VRAM), Day 44 Hour 2 Stage 3 perplexity + grammar fixture check for `Int8WeightOnlyLinear` on trained `v0.2-instruct` weights (Drive checkpoint), and Day 45 Hour 5 final Phase 9 closeout tick.
   - `Int8KVCache` and `Int8WeightOnlyLinear` remain isolated experimental modules because eager Python dequant slows CPU decode without fused INT8 kernels.
   - Phase 8 Day 41 Hours 3 & 5 (**Milestone 3**) remain open pending live Cloudflare Pages preview deployment.
+
+
+---
+
+### Entry #0055 — Live Colab T4 `SDPA` fwd+bwd & Trained `v0.2-instruct` `INT8` Quality Check (Close Phase 9 · `20 / 20h`)
+- **Date / Time:** 2027-01-01 18:40 (+05:30)
+- **Schedule Slot:** Phase 9 · Day 42 Hour 3, Day 44 Hour 2, Day 45 Hour 5 (**Phase 9 Complete: `20 / 20h`, `TOTAL: 223 / 240h` = 92.9%!**)
+- **Change Type:** `BENCHMARK` / `DOCS`
+- **Previous Entry Ref:** `Updates #0054`
+- **Files & Symbols Touched:**
+  - `docs/BENCHMARKS_LOG.md` — appended 5 live Colab rows (`opt-sdpa-t4-t64`, `opt-sdpa-t4-t128`, `opt-sdpa-t4-t256`, `opt-sdpa-t4-t512`, `opt-w-int8-eval`) + non-determinism warning note
+  - `docs/RESEARCH_NOTES.md` — added §1b (T4 FP16 `manual` vs `sdpa` `B=4` fwd+bwd table) and §3b (trained `v0.2-instruct` FP32 vs `Int8WeightOnlyLinear` quality table)
+  - `TRACKER.md` — ticked Day 42 Hour 3, Day 44 Hour 2, Day 45 Hour 5; marked `Phase 9` `Complete` (`20 / 20h`), `TOTAL: 223 / 240h`
+- **What Was Added / Changed:**
+  - Recorded the owner's live Google Colab Tesla T4 benchmark comparing `attn_backend="manual"` vs `"sdpa"` in FP16 (`B=4`, fwd+bwd, `T=64/128/256/512`, commit `a15553f`).
+  - Recorded the trained `v0.2-instruct` (`sft_v1/best.pt`) FP32 vs `Int8WeightOnlyLinear` quality evaluation on the first `200` rows of held-out `sft_test.jsonl` plus all `5` `DEFAULT_GRAMMAR_FIXTURES`.
+  - Closed **Phase 9 (`20 / 20h`)** under `ADR-008` with zero code changes needed.
+- **Why It Was Added / Changed:**
+  - Replace deferred GPU/trained-weight checks in Entry `#0054` with measured empirical evidence on the target Tesla T4 and real `v0.2-instruct` checkpoint before moving into **Phase 10 — Public Launch & Hardening**.
+- **Measured Results:**
+  - **T4 FP16 `manual` vs `sdpa` (`B=4`, fwd+bwd):**
+    - `T=64`: `33.74 → 31.85 ms` (`1.06×`), VRAM `136.81 → 133.45 MiB` (`-2.5%`)
+    - `T=128`: `44.16 → 34.29 ms` (`1.29×`), VRAM `178.61 → 164.09 MiB` (`-8.1%`)
+    - `T=256`: `50.92 → 37.11 ms` (`1.37×`), VRAM `299.55 → 242.26 MiB` (`-19.1%`)
+    - `T=512`: `47.06 → 35.62 ms` (**`1.32×`**), VRAM `619.59 → 402.06 MiB` (**`-35.1%`**, `-217.53 MiB`)
+    - Real PyTorch warning observed: Memory Efficient attention backward defaults to a non-deterministic CUDA algorithm — reinforces `ADR-008` keeping `attn_backend="manual"` as the reproducible default.
+  - **Trained `v0.2-instruct` FP32 vs `Int8WeightOnlyLinear` (CPU, `200` test rows + `5` grammar fixtures):**
+    - `fp32`: `15.97 MiB`, `test_loss_200=2.8305`, `ppl_200=16.95`, `grammar_norm_acc=0.0`, `grammar_f1=0.5883`
+    - `int8_w`: **`8.58 MiB` (`-46.3%`)**, **`test_loss_200=2.8307` (`+0.0002`)**, **`ppl_200=16.96` (`+0.01`)**, `grammar_norm_acc=0.0`, **`grammar_f1=0.5883` (`Δ=0.0000`)**
+    - Confirms negligible accuracy loss; `Int8WeightOnlyLinear` stays experimental solely due to eager Python dequant latency (`100.1` vs `128.9 tok/s` CPU) pending fused INT8 GEMM kernels post-v1.0.
+- **Tests Written & Verification:**
+  - Docs-only closeout (zero `src/`/`web/`/`worker/` code edits since Entry `#0054`). Last verified full suite (`task-440` @ `a15553f`): Python `315 passed in 18.63s`, Worker `4 passed, 0 failed`, Web `7 passed, 0 failed`.
+- **Follow-ups / Known Limitations:**
+  - **Phase 8 (`23 / 25h`, M3):** Day 41 Hours 3 & 5 remain open pending live Cloudflare Pages preview deployment of `web/public`.
+  - **Next:** **Phase 10 — Public Launch & Hardening (`Days 46–48 · 15h` → Milestone 4 / `v1.0`)**.

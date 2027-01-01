@@ -108,6 +108,13 @@
 | `opt-kv-fp16` | 2027-01-01 | FP16 KV cuts RAM 50% at near-peak speed | `KVCache(fp16)` vs `prealloc_fp32` | **`1.29×`** (`128.9 → 166.4 tok/s`) | **`-50%`** (`4.50 → 2.25 MiB`) | `max_diff=8.10e-05` | **Yes (opt-in)** | ADR-008 (`#0054`) |
 | `opt-kv-int8` | 2027-01-01 | INT8 KV cuts RAM >70% | `Int8KVCache` vs `prealloc_fp32` | `0.66×` (`128.9 → 85.7 tok/s`, eager dequant) | **`-71.9%`** (`1.266 MiB` incl. scales) | `max_diff=2.27e-03` | Experimental | Needs fused kernel (`#0054`) |
 | `opt-w-int8` | 2027-01-01 | Weight-only INT8 shrinks model ~2× | `Int8WeightOnlyLinear` vs `FP32` | `0.78×` (`128.9 → 100.1 tok/s`, eager dequant) | **`-46.3%`** (`15.97 → 8.58 MiB`) | `max_diff=0.0210`, `cos=0.999889` | Experimental | Needs fused INT8 GEMM (`#0054`) |
+| `opt-sdpa-t4-t64` | 2027-01-01 | SDPA T4 FP16 `B=4` fwd+bwd (`T=64`) | `attn_backend="sdpa"` vs `"manual"` (`a15553f`) | **`1.06×`** (`33.74 → 31.85 ms`) | `-2.5%` (`136.81 → 133.45 MiB`) | Non-det bwd warn* | **Yes (opt-in)** | Tesla T4 FP16 (`#0055`) |
+| `opt-sdpa-t4-t128` | 2027-01-01 | SDPA T4 FP16 `B=4` fwd+bwd (`T=128`) | `attn_backend="sdpa"` vs `"manual"` (`a15553f`) | **`1.29×`** (`44.16 → 34.29 ms`) | `-8.1%` (`178.61 → 164.09 MiB`) | Non-det bwd warn* | **Yes (opt-in)** | Tesla T4 FP16 (`#0055`) |
+| `opt-sdpa-t4-t256` | 2027-01-01 | SDPA T4 FP16 `B=4` fwd+bwd (`T=256`) | `attn_backend="sdpa"` vs `"manual"` (`a15553f`) | **`1.37×`** (`50.92 → 37.11 ms`) | `-19.1%` (`299.55 → 242.26 MiB`) | Non-det bwd warn* | **Yes (opt-in)** | Tesla T4 FP16 (`#0055`) |
+| `opt-sdpa-t4-t512` | 2027-01-01 | SDPA T4 FP16 `B=4` fwd+bwd (`T=512`) | `attn_backend="sdpa"` vs `"manual"` (`a15553f`) | **`1.32×`** (`47.06 → 35.62 ms`) | **`-35.1%`** (`619.59 → 402.06 MiB`) | Non-det bwd warn* | **Yes (opt-in)** | Tesla T4 FP16 (`#0055`) |
+| `opt-w-int8-eval` | 2027-01-01 | Trained `v0.2-instruct` INT8 Stage 3 eval | `Int8WeightOnlyLinear` vs `FP32` (200 test + 5 GEC) | *(CPU speed in `opt-w-int8`)* | **`-46.3%`** (`15.97 → 8.58 MiB`) | **`loss +0.0002` (`2.8305→2.8307`), `ppl +0.01` (`16.95→16.96`), GEC F1 `0.5883` (`Δ=0`)** | Experimental | Quality preserved; eager slow (`#0055`) |
+
+*\*PyTorch CUDA warning: Memory Efficient attention defaults to a non-deterministic backward algorithm — another reason `attn_backend="manual"` remains the reproducible default.*
 
 
 ---

@@ -16,6 +16,17 @@
 
 - **Takeaway:** `SDPA` is numerically identical (`<= 1.07e-06` FP32) with zero future leak verified by unit test, and accelerates `T=512` prefill by **`2.48×`** on CPU (and eliminates intermediate `[B, H, T, T]` score buffers). Default stays `"manual"` per Rule 3; `"sdpa"` ships as an opt-in inference flag (`model.set_attn_backend("sdpa")`).
 
+### 1b. Colab Tesla T4 FP16 `manual` vs `SDPA` (`B=4`, fwd+bwd, commit `a15553f`)
+
+| Seq Len `T` | Manual (`ms`) | SDPA (`ms`) | Speedup | Manual VRAM (`MiB`) | SDPA VRAM (`MiB`) | VRAM Delta |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `64` | `33.74` | `31.85` | **`1.06×`** | `136.81` | `133.45` | `-2.5%` |
+| `128` | `44.16` | `34.29` | **`1.29×`** | `178.61` | `164.09` | `-8.1%` |
+| `256` | `50.92` | `37.11` | **`1.37×`** | `299.55` | `242.26` | `-19.1%` |
+| `512` | `47.06` | `35.62` | **`1.32×`** | `619.59` | `402.06` | **`-35.1%`** (`-217.53 MiB`) |
+
+- **Real PyTorch CUDA note:** Backward emits `UserWarning: Memory Efficient attention defaults to a non-deterministic algorithm`. Keeping `attn_backend="manual"` as default preserves deterministic debugging while opt-in `"sdpa"` delivers **`1.32×` faster `T=512` fwd+bwd** and **`-35.1%` peak VRAM** on T4!
+
 ---
 
 ## 2. KV-Cache Layout & Precision (`prompt=128, gen=64`, CPU)
@@ -38,7 +49,18 @@
 | `FP32` (baseline) | `15.97 MiB` (`16,747,968` B) | — | **`128.9`** | `0.0` | `1.000000` |
 | `INT8` block Linears (tied emb kept FP32) | **`8.58 MiB`** (`8,992,128` B) | **`-46.3%`** | `100.1` (`-22.3%`) | `0.0210` | **`0.999889`** |
 
-- **Verdict:** Keep `quantize_linear_layers_int8` as an experimental flag (excellent `-46.3%` footprint win with `0.999889` cosine fidelity, but eager Python dequant slows CPU decode without fused INT8 GEMM kernels such as `llama.cpp` / ONNX Runtime / CUDA marlin). Note: Stage 3 perplexity comparison on the trained `v0.2-instruct` weights is deferred to an optional Colab follow-up.
+- **Verdict:** Keep `quantize_linear_layers_int8` as an experimental flag (excellent `-46.3%` footprint win with `0.999889` cosine fidelity, but eager Python dequant slows CPU decode without fused INT8 GEMM kernels such as `llama.cpp` / ONNX Runtime / CUDA marlin).
+
+### 3b. Trained `v0.2-instruct` FP32 vs `Int8WeightOnlyLinear` Quality Check (CPU, `a15553f`)
+
+Evaluated on the first `200` rows of held-out `sft_test.jsonl` + all `5` `DEFAULT_GRAMMAR_FIXTURES` (`max_new_tokens=48`, greedy):
+
+| Variant | Storage (`MiB`) | `test_loss_200` | `ppl_200` | Grammar Norm Acc | Grammar Mean F1 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `fp32` | `15.97` | `2.8305` | `16.95` | `0.0` | `0.5883` |
+| `int8_w` | **`8.58`** (`-46.3%`) | **`2.8307`** (`+0.0002`) | **`16.96`** (`+0.01`) | `0.0` | **`0.5883`** (`Δ = 0.0000`) |
+
+- **Takeaway:** Weight-only INT8 preserves trained `v0.2-instruct` quality almost identically (`+0.0002` loss, `+0.01` ppl, identical grammar F1) while shrinking unique weights by `-46.3%`. It stays experimental solely due to eager Python dequant speed (`100.1` vs `128.9 tok/s` CPU) — a great post-v1.0 target for fused INT8 kernels.
 
 ---
 
