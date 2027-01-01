@@ -331,3 +331,31 @@
   - **Regression test pending (Rule 2):** include a notebook check in **Phase 0 · Day 2 · Hour 4** (`tests/unit/test_utils.py`) asserting both Cells 3 & 4 add `src` to `sys.path` and invalidate import caches.
 - **Follow-ups / Known Limitations:**
   - Proceed to **Phase 0 · Day 2 · Hour 4** (`tests/unit/test_utils.py` + `pytest tests/unit -q`), then push Day 2 so Colab Cell 2 pulls all Day 2 modules before re-running `00_env_check.ipynb`.
+
+
+---
+
+### Entry #0011 — Add & Pass Unit Tests for Seed, Logging, Paths, Device & Colab Notebook (`test_utils.py`)
+- **Date / Time:** 2027-01-01 15:03 (+05:30)
+- **Schedule Slot:** Phase 0 · Day 02 · Hour 4
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0007, #0008, #0009, #0010`
+- **Files & Symbols Touched:**
+  - `tests/unit/test_utils.py` — 38 parametrized test cases covering `seed.py`, `logging.py`, `paths.py`, `detect_device()`, and a regression test for `notebooks/00_env_check.ipynb`
+  - `TRACKER.md` — ticked Day 2 Hour 4 (`Phase 0`: `9 / 10h`, `TOTAL`: `9 / 240h`)
+- **What Was Added / Changed:**
+  - Added offline deterministic unit tests verifying all Day 2 utility modules and the Entry `#0010` Colab editable-import fix.
+- **Why It Was Added / Changed:**
+  - Satisfy Rule 2 before committing/pushing Day 2 and before running `00_env_check.ipynb` live on Google Colab T4.
+- **How It Works:**
+  - `seed.py` tests: identical repeated draws across `random`/`numpy`/`torch`, distinct draw on different seed, `PYTHONHASHSEED` update, `0` / `2**32 - 1` bounds, rejects `bool`/`float`/`str`/`-1`/`2**32`, cuDNN deterministic flags, `seed_worker` determinism.
+  - `logging.py` tests: `redact_secrets` masks `hf_*`, `ghp_*`, `sk-*`, `Bearer`, quoted JSON `"api_key"`, unquoted `password=`/`hf_token=` while preserving metric strings; `get_logger` redacts text/JSON/percent-args/tracebacks/env vars/`extra_secrets`, creates UTF-8 log files, avoids duplicate handlers, sets `propagate=False`, respects `PIXIR_LOG_LEVEL`, rejects invalid levels.
+  - `paths.py` tests: cross-platform `PureWindowsPath`/`PurePosixPath` parsing (drive, UNC, POSIX), invalid input rejection, `is_colab_env` & invalid `PIXIR_ENV`, full precedence matrix (`drive_dir` > `PIXIR_DRIVE_DIR` > Colab `chatPixir` default > `PIXIR_WORKSPACE_DIR` > `repo_root`), `ensure_exists()` creates 4 subdirs under `tmp_path`, `detect_device()` CPU/auto/invalid/unavailable-CUDA errors (mocked).
+  - Notebook regression test: verifies `nbformat 4.5`, unique IDs, valid AST across all code cells, `chatPixir` Drive path, and `sys.path.insert` + `invalidate_caches` guards in both Cells 3 & 4.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_utils.py` (run with full unit suite including `tests/unit/test_config.py`)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`83 passed in 4.80s`** (exit code `0`) — 45 from `test_config.py` + 38 from `test_utils.py`
+- **Follow-ups / Known Limitations:**
+  - All Phase 0 Python code is now tested green locally.
+  - Proceed to **Phase 0 · Day 2 · Hour 5**: push Day 2 to GitHub, run `notebooks/00_env_check.ipynb` live in Google Colab T4 (Phase 0 Exit Gate: fresh venv + Colab notebook both pass `pytest -q`), close out Phase 0 (`10 / 10h`), and start Phase 1!
