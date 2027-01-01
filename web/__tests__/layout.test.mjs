@@ -23,6 +23,9 @@ test("index.html and styles.css meet accessibility, CSP, honest banner, and mobi
   assert.ok(css.includes("@media (max-width: 768px)"));
   assert.ok(css.includes("overflow-x: hidden"));
   assert.ok(css.includes("prefers-color-scheme: dark"));
+  // Regression guard: elements using display:flex (e.g., .error-banner) must stay hidden when [hidden] is set.
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+  assert.ok(css.includes("flex-shrink: 0"));
 
   const headersFile = fs.readFileSync(path.join(WEB_ROOT, "public/_headers"), "utf-8");
   assert.ok(headersFile.includes("Content-Security-Policy:"));

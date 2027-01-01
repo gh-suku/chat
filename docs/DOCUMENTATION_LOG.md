@@ -1751,3 +1751,42 @@
     - Phase 8 (`2h`): Day 41 Hours 3 & 5 (**M3** live Pages preview walkthrough)
     - Phase 10 (`10h`): Day 46 Hours 1–4 (live DNS/TLS/Pages/Worker deploy + `pytest -m live`), Day 48 Hours 1–5 (clean-room desktop+mobile walkthrough, live test matrix, `v1.0` tag & **M4** closeout)
   - Optional post-`v1.0`: upload `docs/HF_MODEL_CARD_V1.md` as `README.md` on `Sudhanshuu/pixir-4180k`, consider Cloudflare WAF Rate Limiting rule on `/api/chat*`, and `v0.3-instruct` SFT iteration.
+
+
+---
+
+### Entry #0057 — Add Single-Origin Local Chat Dev Runner (`scripts/run_local_chat.py`) & Integration Test
+- **Date / Time:** 2027-01-01 18:48 (+05:30)
+- **Schedule Slot:** Phase 10 · Local Output Verification Utility
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0052, #0053, #0056`
+- **Files & Symbols Touched:**
+  - `scripts/run_local_chat.py` — `build_local_app`, `_parse_args`, `main`
+  - `tests/integration/test_local_chat_server.py` — `test_local_chat_serves_ui_health_and_sse_same_origin`
+- **What Was Added / Changed:**
+  - Added a standalone localhost dev runner that mounts `pixir.api.app` under `/api` and serves the exact zero-build `web/public` UI at `/` on `http://127.0.0.1:8000` with zero edits to production FastAPI, Worker, or frontend files.
+  - Supports `--hf-repo`, `--revision` (default `v0.2-instruct`, e.g., compare `v0.1-base`), `--model-dir`, `--device`, `--dtype`, `--attn-backend` (`manual` / `sdpa`), `--host` (default `127.0.0.1`), and `--port` (default `8000`).
+- **Why It Was Added / Changed:**
+  - Let the owner interactively chat with `PIXIR-4180K` locally in a browser to inspect real model outputs without needing Cloudflare Pages/Worker deployment first.
+- **How It Works:**
+  - Loads `PIXIREngine.from_hf(...)` (or `from_local(...)`), sets `engine.model.set_attn_backend(args.attn_backend)`, creates the FastAPI API app via `create_app(..., APIConfig(backend_shared_secret=None))`, mounts it at `/api`, and mounts `StaticFiles(directory=web/public, html=True)` at `/` for zero-CORS same-origin SSE streaming.
+- **Tests Written & Verification:**
+  - `.\.venv\Scripts\python.exe -m pytest tests/integration/test_local_chat_server.py -q` → **`1 passed in 3.04s`** (verified `GET /` serves `index.html`, `GET /api/health` returns `ready: true`, and `POST /api/chat/stream` emits `sources` → `token` → `done` SSE frames same-origin).
+
+
+---
+
+### Entry #0058 — Fix Hidden Error Banner & Mobile Status Pill Clipping in `web/public/styles.css`
+- **Date / Time:** 2027-01-01 18:50 (+05:30)
+- **Schedule Slot:** Phase 10 · Live Local UI Polish Fix
+- **Change Type:** `FIXED`
+- **Previous Entry Ref:** `Updates #0053`
+- **Files & Symbols Touched:**
+  - `web/public/styles.css` — global `[hidden] { display: none !important; }`, `.status-dot` `flex-shrink: 0`, `#status-text` ellipsis clipping, mobile `.status-pill` sizing
+  - `web/__tests__/layout.test.mjs` — regression assertions for `[hidden]` override and `.status-dot` `flex-shrink: 0`
+- **What Was Fixed:**
+  - Visual browser verification of `http://127.0.0.1:8000` caught an empty red `#error-banner` rendering on page load despite having the HTML `hidden` attribute (overridden by `.error-banner { display: flex; }`), and mobile status-pill text clipping the green dot at `440px` width.
+- **Why It Matters:**
+  - Prevents a jarring false error bar and broken status indicator on `chat.pixir.in` before public launch.
+- **Tests Written & Verification:**
+  - Re-run `node --test web/__tests__/*.test.mjs` after edit + reload live browser check on `http://127.0.0.1:8000`.
