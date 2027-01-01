@@ -32,13 +32,13 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Complete | `20 / 20h` |
-| **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | In Progress | `22 / 25h` |
+| **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Complete | `25 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`127 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`130 / 240h`** |
 
 ---
 
@@ -355,16 +355,21 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ### Day 25 — Eviction Policy, Memory Profiling & Latency Benchmarks *(2027-01-25)*
 - [x] **Hour 1:** Add safe context-window overflow policy (sliding window or clean stop/truncate when reaching `512` tokens — remembering KV cache does **not** extend max context!). *(Done 2027-01-01: `overflow_policy="stop"` default + `"sliding_window"` reset+re-prefill preserving valid RoPE angles + `KVCache.evict_front` helper w/ RoPE caveat.)*
 - [x] **Hour 2:** Implement `src/pixir/inference/benchmark.py` measuring `TTFT`, `tokens/sec`, `prefill ms`, `decode ms/tok`, `cache memory`, and `peak RAM/VRAM` with warmup runs. *(Done 2027-01-01 + `scripts/benchmark_inference.py` CLI.)*
-- [ ] **Hour 3:** Run reproducible **No-Cache vs KV-Cache** benchmarks across prompt lengths (`16, 64, 128, 256`) and generation lengths (`32, 64, 128`) on CPU and Colab GPU; save JSON outputs. *(Local CPU FP32 complete — up to **6.29×** tok/s speedup @ `256+128`! Pending Colab T4 GPU run cell below.)*
+- [x] **Hour 3:** Run reproducible **No-Cache vs KV-Cache** benchmarks across prompt lengths (`16, 64, 128, 256`) and generation lengths (`32, 64, 128`) on CPU and Colab GPU; save JSON outputs. *(Done 2027-01-01: CPU FP32 up to **6.29×** tok/s speedup @ `256+128`; Colab T4 FP16 `-27.6%` peak VRAM & kernel-launch-bound insight logged!)*
 - [x] **Hour 4:** Write & run `tests/unit/test_benchmark.py` & eviction tests (schema check, warmup excluded, overflow sliding/stop policy never crashes or exceeds `512` RoPE cache). *(Done 2027-01-01: `277 passed in 13.53s`; `280 passed in 13.83s` incl. Day 26 engine tests!)*
 - [x] **Hour 5:** Append `benchmark.py` + eviction entries to `docs/DOCUMENTATION_LOG.md`; log **Baseline vs KV-Cache** tables in `docs/BENCHMARKS_LOG.md`; commit. *(Done 2027-01-01: all 24 CPU rows in `BENCHMARKS_LOG.md`, Entry `#0049` appended!)*
 
 ### Day 26 — CLI Tester, HF Engine Loader & **Milestone 2** *(2027-01-26)*
 - [x] **Hour 1:** Implement `src/pixir/inference/engine.py` (clean high-level `PIXIREngine.from_hf("Sudhanshuu/pixir-4180k")` loader wrapping tokenizer, model, KV cache, and thread-safe streaming). *(Done 2027-01-01: lock-serialized requests, cache reset, `health_info()` ready for Phase 7.)*
 - [x] **Hour 2:** Implement `src/pixir/inference/cli.py` (interactive terminal chat with streaming tokens, `/stats`, `/reset`, temperature/top-p flags). *(Done 2027-01-01.)*
-- [ ] **Hour 3:** End-to-end test reloading `v0.2-instruct` from HF Hub, chatting interactively, inspecting token speed & quality. *(Pending live Colab T4 cell below!)*
+- [x] **Hour 3:** End-to-end test reloading `v0.2-instruct` from HF Hub, chatting interactively, inspecting token speed & quality. *(Done 2027-01-01 on T4 `0641a6a`: `HEALTH ready=true`, `kv_cache_bytes=2,359,296`, warm `TTFT=16.37 ms`, `48.9 tok/s` streamed!)*
 - [x] **Hour 4:** Write & run `tests/integration/test_engine.py` (mocked load, concurrent sequential requests reset cache cleanly with zero cross-user leakage!) + full `pytest -m "not live" -q`. *(Done 2027-01-01: `280 passed in 13.83s`!)*
-- [ ] **Hour 5:** Append `engine.py`, `cli.py`, and **M2 achievement** entry to `docs/DOCUMENTATION_LOG.md`; mark Phase 5 & **M2** complete; commit. *(Code logged in Entry `#0049`; closeout & **M2** tick pending Colab T4 benchmark + live HF engine check!)*
+- [x] **Hour 5:** Append `engine.py`, `cli.py`, and **M2 achievement** entry to `docs/DOCUMENTATION_LOG.md`; mark Phase 5 & **M2** complete; commit. *(Done 2027-01-01: **MILESTONE 2 ACHIEVED!** Entry `#0050` appended — `Phase 5: 25 / 25h`, `TOTAL: 130 / 240h`!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 26 block; Phase 5 total `25 / 25h`)
+  - **Tests run & result:** `pytest -m "not live" -q -> 280 passed in 13.83s`; T4 FP16 & CPU FP32 benchmarks + live HF `v0.2-instruct` streaming verified!
+  - **Doc log entry ID(s):** `#0049`, `#0050`
+  - **Blockers / carry-over for tomorrow:** `None` (commit & push M2 closeout; next: **Phase 6 — `PIXIR Search`: Custom Web Crawler & RAG**, starting at Day 27 `discovery.py`, SSRF guard, & `robots.txt` enforcer!)
 
 ---
 

@@ -1490,6 +1490,35 @@
   - Owner to push Days 25–26 and run the **Colab T4 GPU benchmark + live `PIXIREngine.from_hf("Sudhanshuu/pixir-4180k", revision="v0.2-instruct")` streaming check** cell; once pasted, log T4 rows in `docs/BENCHMARKS_LOG.md`, append **M2 achievement Entry `#0050`**, mark **Phase 5 & Milestone 2 complete (`25 / 25h`, `130 / 240h`)**, and kick off **Phase 6 (`PIXIR Search`: Crawler & RAG)**!
 
 
+---
+
+### Entry #0050 — Achieve **Milestone 2** (T4 FP16 + CPU FP32 Benchmarks & Live HF `PIXIREngine`) and Close Phase 5 (`25 / 25h`)
+- **Date / Time:** 2027-01-01 18:08 (+05:30)
+- **Schedule Slot:** Phase 5 · Day 25 Hour 3 (GPU) + Day 26 Hours 3 & 5 (**Milestone 2**)
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0048, #0049`
+- **Files & Symbols Touched:**
+  - `docs/BENCHMARKS_LOG.md` — appended all 24 Colab Tesla T4 FP16 No-Cache vs KV-Cache rows (`0641a6a`) + kernel-launch-bound insight
+  - `TRACKER.md` — marked `Phase 5` `Complete` (`25 / 25h`, `TOTAL`: `130 / 240h`), ticked Day 25 Hour 3 & Day 26 Hours 3 & 5, added Day 26 / M2 Sign-Off Note
+  - *(Google Drive artifact, not in Git)* `/content/drive/MyDrive/chatPixir/logs/bench_t4_fp16.json`
+- **What Was Added / Changed:**
+  - Verified live Colab Tesla T4 reload and streaming via `PIXIREngine.from_hf("Sudhanshuu/pixir-4180k", revision="v0.2-instruct", device="cuda", dtype=torch.float16)`: `ready=true`, `total_params=4,186,992`, `kv_cache_bytes=2,359,296` (`2.25 MiB` exact FP16), `config_hash=4c68278a1604`, cold CUDA warmup `TTFT=400.92 ms`, warm request **`TTFT=16.37 ms`** / `48.9 tok/s`.
+  - Recorded full **Tesla T4 FP16** benchmark grid (`prompt_lens=16,64,128,256 × gen_lens=32,64,128`, `warmup=2`, `repeats=3`), discovering an authentic GPU systems insight:
+    - At `4.18M` params, **CPU FP32** is compute-bound → KV cache delivers up to **`6.29×` faster `tokens/sec`** (`19.9 → 125.2 tok/s`) and **`6.50×` lower decode latency** (`50.47 → 7.76 ms/tok`).
+    - On **Tesla T4 FP16**, eager manual ops are **CUDA kernel-launch bound** (`~8.2–11.4 ms/tok` for both modes!), while KV cache keeps VRAM strictly flat per prompt length — saving **`9.19 MiB` (`-27.6%` peak VRAM: `33.34 → 24.15 MiB`)** at `prompt=256, gen=128`. This directly informs Phase 9 (`SDPA` / `torch.compile` fusion experiments!).
+  - Closed **Phase 5 (`25 / 25h`) & Milestone 2 (`130 / 240h` = 54.2%)**.
+- **Why It Was Added / Changed:**
+  - Satisfy **Milestone 2 Exit Criteria** in `PLAN.md`: `v0.2-instruct` evaluated on narrow tasks; KV-cached streaming engine matches non-cached logits (`max_abs_diff = 1.132e-06` FP32); baseline vs KV-cache latency/memory benchmarks logged across CPU & GPU.
+- **How It Works:**
+  - Live Colab note: an initial cell rerun hit a stale cached `PIXIRModel` class inside `sys.modules` from before `git pull`; evicting `pixir.*` from `sys.modules` + `importlib.invalidate_caches()` fixed it cleanly without restarting the kernel.
+- **Tests Written & Verification:**
+  - `N/A — docs/Milestone 2 closeout` (full offline suite verified green in Entry `#0049`: **`280 passed in 13.83s`**).
+- **Follow-ups / Known Limitations:**
+  - Owner to commit & push M2 closeout edits.
+  - Next: **Phase 6 — `PIXIR Search`: Custom Web Crawler & RAG (Days 27–32 · 30h)** starting at **Day 27**: `discovery.py`, SSRF guard, and `robots.txt` enforcer (`tests/unit/test_search_robots.py`).
+
+
+
 
 
 

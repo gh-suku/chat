@@ -67,6 +67,32 @@
 | `cpu-fp32-p256-g128-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 256 | 128 | `38.68` | `38.58` | `7.76` | `125.2` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**6.29×** tok/s, **6.50×** decode latency) |
 
 *\*CPU `tracemalloc` reports Python heap delta only, not PyTorch C++ allocator memory; Colab CUDA uses `torch.cuda.max_memory_allocated()` for real VRAM.*
+| `t4-fp16-p16-g32-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 16 | 32 | `9.31` | `9.26` | `9.20` | `108.7` | `0 B` | `19.28 MiB` | `#0050` (`warmup=2, rep=3`) |
+| `t4-fp16-p16-g32-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 16 | 32 | `8.82` | `8.75` | `8.21` | `121.6` | `2.25 MiB` | `20.32 MiB` | `#0050` (kernel-launch bound) |
+| `t4-fp16-p16-g64-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 16 | 64 | `9.34` | `9.29` | `9.45` | `105.9` | `0 B` | `21.12 MiB` | `#0050` |
+| `t4-fp16-p16-g64-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 16 | 64 | `8.79` | `8.71` | `8.73` | `114.5` | `2.25 MiB` | `20.32 MiB` | `#0050` |
+| `t4-fp16-p16-g128-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 16 | 128 | `9.16` | `9.11` | `8.89` | `112.6` | `0 B` | `22.67 MiB` | `#0050` |
+| `t4-fp16-p16-g128-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 16 | 128 | `8.84` | `8.79` | `8.46` | `118.1` | `2.25 MiB` | `20.32 MiB` | `#0050` |
+| `t4-fp16-p64-g32-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 64 | 32 | `8.46` | `8.41` | `8.68` | `115.4` | `0 B` | `21.37 MiB` | `#0050` |
+| `t4-fp16-p64-g32-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 64 | 32 | `13.24` | `13.16` | `11.06` | `89.9` | `2.25 MiB` | `21.08 MiB` | `#0050` |
+| `t4-fp16-p64-g64-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 64 | 64 | `10.55` | `10.49` | `11.06` | `90.4` | `0 B` | `21.89 MiB` | `#0050` |
+| `t4-fp16-p64-g64-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 64 | 64 | `8.93` | `8.88` | `8.63` | `115.8` | `2.25 MiB` | `21.08 MiB` | `#0050` |
+| `t4-fp16-p64-g128-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 64 | 128 | `8.26` | `8.22` | `8.65` | `115.6` | `0 B` | `24.14 MiB` | `#0050` |
+| `t4-fp16-p64-g128-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 64 | 128 | `11.62` | `11.57` | `11.35` | `88.0` | `2.25 MiB` | `21.08 MiB` | `#0050` |
+| `t4-fp16-p128-g32-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 128 | 32 | `8.31` | `8.26` | `8.42` | `116.7` | `0 B` | `22.82 MiB` | `#0050` |
+| `t4-fp16-p128-g32-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 128 | 32 | `9.04` | `8.99` | `9.14` | `109.4` | `2.25 MiB` | `22.10 MiB` | `#0050` |
+| `t4-fp16-p128-g64-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 128 | 64 | `8.38` | `8.33` | `8.59` | `116.5` | `0 B` | `24.15 MiB` | `#0050` |
+| `t4-fp16-p128-g64-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 128 | 64 | `8.82` | `8.75` | `8.40` | `118.9` | `2.25 MiB` | `22.10 MiB` | `#0050` |
+| `t4-fp16-p128-g128-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 128 | 128 | `11.30` | `11.22` | `11.39` | `87.8` | `0 B` | `27.89 MiB` | `#0050` |
+| `t4-fp16-p128-g128-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 128 | 128 | `9.12` | `9.08` | `8.52` | `117.4` | `2.25 MiB` | `22.10 MiB` | `#0050` (`-20.8%` VRAM) |
+| `t4-fp16-p256-g32-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 256 | 32 | `8.28` | `8.23` | `8.44` | `118.6` | `0 B` | `28.16 MiB` | `#0050` |
+| `t4-fp16-p256-g32-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 256 | 32 | `8.70` | `8.66` | `8.70` | `114.9` | `2.25 MiB` | `24.15 MiB` | `#0050` |
+| `t4-fp16-p256-g64-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 256 | 64 | `10.86` | `10.79` | `11.28` | `89.0` | `0 B` | `29.60 MiB` | `#0050` |
+| `t4-fp16-p256-g64-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 256 | 64 | `11.24` | `11.17` | `10.95` | `91.3` | `2.25 MiB` | `24.15 MiB` | `#0050` |
+| `t4-fp16-p256-g128-nc` | 2027-01-01 | `0641a6a` | No Cache | Manual | FP16 | Tesla T4 | 256 | 128 | `8.82` | `8.76` | `9.48` | `105.6` | `0 B` | `33.34 MiB` | `#0050` |
+| `t4-fp16-p256-g128-kv` | 2027-01-01 | `0641a6a` | KV Cache | Manual | FP16 | Tesla T4 | 256 | 128 | `13.46` | `13.36` | `10.98` | `90.9` | `2.25 MiB` | `24.15 MiB` | `#0050` (**`-27.6%` peak VRAM!**) |
+
+*\*Tesla T4 key insight (Phase 9 hypothesis): at 4.18M params, GPU execution is **CUDA kernel-launch bound** (`~8.2–11.4 ms/tok` for both modes across manual ops), while KV cache keeps VRAM strictly flat per prompt length (`-9.19 MiB` / `-27.6%` at `256+128`). On CPU FP32 (compute-bound), KV cache yields up to **`6.29×` faster `tokens/sec`**.*
 
 ---
 
