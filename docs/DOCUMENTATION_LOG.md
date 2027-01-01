@@ -713,3 +713,34 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Days 6–7 to `origin/main`.
   - Next: **Phase 2 · Day 8** — Manual Causal Multi-Head Self-Attention (`src/pixir/model/attention.py`) with `RoPE` on `Q`/`K`, explicit lower-triangular mask, and strict no-future-leak test!
+
+
+---
+
+### Entry #0025 — Implement & Test Manual Causal Multi-Head Self-Attention (`attention.py`)
+- **Date / Time:** 2027-01-01 15:50 (+05:30)
+- **Schedule Slot:** Phase 2 · Day 08 · Hours 1–5
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0024`
+- **Files & Symbols Touched:**
+  - `src/pixir/model/attention.py` — `PastKV`, `CausalSelfAttention` (`_validate_past_kv`, `forward`)
+  - `tests/unit/test_attention.py` — 8 test functions (10 parametrized cases) covering exact param count, shapes/dtype/finiteness, strict `0.0` future-leak proof, softmax row sums & exact `0.0` future weights, unrotated `V` check, `past_kv` equivalence, gradient flow, and overflow/validation guards
+  - `TRACKER.md` — ticked Day 8 Hours 1–5 (`Phase 2`: `15 / 30h`, `TOTAL`: `40 / 240h`)
+- **What Was Added / Changed:**
+  - Implemented decoder-only causal multi-head self-attention strictly in manual PyTorch ops (no `F.scaled_dot_product_attention`, per Rule 3), integrating `RotaryEmbedding` on `Q` and `K` only, a shifted lower-triangular mask supporting both prefill and incremental decode, and an optional `past_kv`/`use_cache` interface hook for Phase 5.
+- **Why It Was Added / Changed:**
+  - Master and verify exact attention tensor math, scaling, masking, and relative-position geometry before stacking Decoder blocks (Day 9) and benchmarking `SDPA` later (Phase 9).
+- **How It Works:**
+  - Projections `w_q`, `w_k`, `w_v` map `[B, T, 192]` → `[B, 6, T, 32]`; RoPE rotates `Q` and `K` with `position_offset = past_len` (`V` stays unrotated).
+  - If `past_kv` is supplied, validates matching 4D shapes `[B, 6, P, 32]` and concatenates along sequence dim (`T_kv = P + T`); enforces `P + T <= max_seq_len` (`512`).
+  - Scores `Q @ K^T / √32` (`[B, 6, T, T_kv]`) are masked using `causal_mask[P : P + T, :T_kv]` (`~mask` → `-inf`).
+  - Softmax runs in `float32` for stability in reduced precision; `attn_weights` returned before dropout so row sums equal `1.0` and future weights equal `0.0`.
+  - Context `attn_dropped @ V` merges back to `[B, T, 192]` through `w_o` + residual dropout.
+  - Non-persistent buffers (`rope.cos`, `rope.sin`, `causal_mask`) add `0` trainable params; trainable count matches formula (`148,224` with bias / `147,456` without).
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_attention.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`176 passed in 8.92s`** (exit code `0`) — strict `max_diff == 0.0` no-future-leak at cutoffs `0, 3, 7, 14`, exact `0.0` upper-triangle attention weights, exact cumulative-mean check confirming `V` is unrotated, `past_kv` prefill+chunk+1-tok equivalence (`atol=1e-5`), and finite non-zero gradients on every parameter.
+- **Follow-ups / Known Limitations:**
+  - Commit & push Day 8 to `origin/main`.
+  - Next: **Phase 2 · Day 9** (`src/pixir/model/ffn.py` & `src/pixir/model/block.py`). Colab T4 verification is scheduled on **Day 11** once the full `PIXIRModel` is assembled.

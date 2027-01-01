@@ -29,7 +29,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
-| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | In Progress | `10 / 30h` |
+| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | In Progress | `15 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`35 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`40 / 240h`** |
 
 ---
 
@@ -137,11 +137,16 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (commit & push Days 6–7; next: Day 8 Causal Multi-Head Self-Attention)
 
 ### Day 8 — Causal Multi-Head Self-Attention (Manual PyTorch Ops) *(2027-01-08)*
-- [ ] **Hour 1:** Trace Q, K, V projection shapes, head reshape/transpose, scaling `1/√32`, lower-triangular mask, softmax, and output projection `Wo`.
-- [ ] **Hour 2:** Implement `src/pixir/model/attention.py` (`CausalSelfAttention`) with manual PyTorch matmuls, RoPE on Q & K only, explicit causal mask, optional dropout.
-- [ ] **Hour 3:** Add clean optional `past_kv=None` / `use_cache=False` interface stub (full KV cache class arrives in Phase 5, keeping architecture ready cleanly).
-- [ ] **Hour 4:** Write & run `tests/unit/test_attention.py` (output shape `[B, T, 192]`, **strict future-leak test**: modifying token `t+k` changes outputs `0..t` by `0.0`, attention weights sum to `1.0` & future weights are `0.0`, scaling factor check, zero NaN/Inf).
-- [ ] **Hour 5:** Append `attention.py` entry to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Trace Q, K, V projection shapes, head reshape/transpose, scaling `1/√32`, lower-triangular mask, softmax, and output projection `Wo`. *(Done 2027-01-01.)*
+- [x] **Hour 2:** Implement `src/pixir/model/attention.py` (`CausalSelfAttention`) with manual PyTorch matmuls, RoPE on Q & K only, explicit causal mask, optional dropout. *(Done 2027-01-01.)*
+- [x] **Hour 3:** Add clean optional `past_kv=None` / `use_cache=False` interface stub (full KV cache class arrives in Phase 5, keeping architecture ready cleanly). *(Done 2027-01-01: shifted mask + concat hook verified vs full forward.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_attention.py` (output shape `[B, T, 192]`, **strict future-leak test**: modifying token `t+k` changes outputs `0..t` by `0.0`, attention weights sum to `1.0` & future weights are `0.0`, scaling factor check, zero NaN/Inf). *(Done 2027-01-01: `176 passed in 8.92s` across `tests/unit`.)*
+- [x] **Hour 5:** Append `attention.py` entry to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0025`; ready for owner push.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 8 block; Phase 2 `15 / 30h`)
+  - **Tests run & result:** `pytest tests/unit -q -> 176 passed in 8.92s`
+  - **Doc log entry ID(s):** `#0025`
+  - **Blockers / carry-over for tomorrow:** `None` (next: Day 9 `ffn.py` & `block.py`; Colab GPU check scheduled on Day 11!)
 
 ### Day 9 — LayerNorm, GELU FFN & Decoder Block *(2027-01-09)*
 - [ ] **Hour 1:** Implement `src/pixir/model/ffn.py` (`FeedForward`: `Linear(192, d_ff) → GELU → Linear(d_ff, 192) → dropout`). Verify exact math and GELU activation.
