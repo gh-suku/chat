@@ -984,3 +984,32 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Day 14 to `origin/main`.
   - Next: **Phase 3 · Day 15** (`src/pixir/training/eval.py`, `notebooks/01_pretrain_colab.ipynb`, `tests/unit/test_eval.py`, & Colab 50→100 step disconnect/resume drill — right before launching full Stage 1 pretraining on **Day 16**!).
+
+
+---
+
+### Entry #0034 — Implement `eval.py`, `scripts/pretrain.py`, `01_pretrain_colab.ipynb` & `test_eval.py`
+- **Date / Time:** 2027-01-01 16:17 (+05:30)
+- **Schedule Slot:** Phase 3 · Day 15 · Hours 1, 2, & 4
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0033`
+- **Files & Symbols Touched:**
+  - `src/pixir/training/eval.py` — `evaluate_model`, `generate_greedy_sample`
+  - `scripts/pretrain.py` — Stage 1 pretraining CLI (`--resume auto`, `--stop-after-steps`, AMP `fp16`/`bf16`, sample probe logger)
+  - `notebooks/01_pretrain_colab.ipynb` — 6-cell Colab T4 notebook (`setup`, `verify assets`, `drill Part A 1->50`, `drill Part B 50->100`, `full Stage 1 4,575 steps`)
+  - `tests/unit/test_eval.py` — 4 test functions covering exact token-weighted loss/perplexity, `ignore_index=-100`, `model.training` restoration (including on error), zero weight mutation, empty-prompt greedy sampling, and notebook JSON/AST check
+  - `TRACKER.md` — ticked Day 15 Hours 1, 2, 4 (`Phase 3`: `18 / 30h`, `TOTAL`: `73 / 240h`)
+- **What Was Added / Changed:**
+  - Added token-weighted validation evaluation (`exp(val_loss)` capped safely against float overflow), deterministic greedy continuation probe (seeding empty prompts with `<BOS>` and guarding `max_seq_len`), full `scripts/pretrain.py` CLI, and the Colab T4 notebook covering both the Day 15 disconnect/resume drill and Day 16 full run.
+- **Why It Was Added / Changed:**
+  - Validate loss/perplexity reporting, generation fluency probes, and crash recovery on Google Drive *before* investing GPU time in the full Stage 1 pretraining run (Risk Register mitigation).
+- **How It Works:**
+  - `evaluate_model` wraps forward passes in `model.eval()` + `torch.no_grad()` and restores `model.training` in `finally`; averages weighted by `(y != ignore_index).sum()`.
+  - `generate_greedy_sample` keeps `ctx = seq[-max_ctx:]`, stops immediately on `<EOS>`, and restores `model.training` in `finally`.
+  - `scripts/pretrain.py` wires `PIXIRConfig`, `PIXIRTokenizer`, `PackedTokenDataset`, `evaluate_model`, `generate_greedy_sample`, and `run_pretrain`, printing a JSON run summary with `best_val_loss`, `best_perplexity`, and `last_sample`.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_eval.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`233 passed in 9.49s`** (exit code `0`).
+- **Follow-ups / Known Limitations:**
+  - Owner to push Day 15 and run the **50 → restart → 100** Colab T4 disconnect/resume drill (Cells 1–4 of `01_pretrain_colab.ipynb`). Once verified, log dry-run metrics in `docs/BENCHMARKS_LOG.md`, close Day 15 (`20 / 30h`), and launch **Day 16 full Stage 1 training (`4,575` steps ≈ 75M tokens, Cell 5!)**.
