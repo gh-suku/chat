@@ -30,7 +30,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
-| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `5 / 30h` |
+| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `8 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`60 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`63 / 240h`** |
 
 ---
 
@@ -201,10 +201,10 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (next: Day 13 `prepare_pretrain_data.py`, `packer.py`, `dataset.py` — then stream & pack the ~325 MiB `fineweb-edu` dataset on Colab!)
 
 ### Day 13 — Tokenization Cache, Sequence Packing & DataLoader *(2027-01-13)*
-- [ ] **Hour 1:** Implement `scripts/prepare_pretrain_data.py` to tokenize cleaned splits once into compact memory-mapped binary token arrays (`uint16`, since vocab `8192 < 65535`!).
-- [ ] **Hour 2:** Implement `src/pixir/training/packer.py` & `dataset.py` (slice continuous packed stream with `EOS` separators into exact `512`-token windows returning `(x, y)` where `y` = `x` shifted by 1).
-- [ ] **Hour 3:** Configure PyTorch `DataLoader` (reproducible shuffle seed, pinned memory on CUDA, worker-safe RNG) and inspect decoded sample batches visually to verify correctness.
-- [ ] **Hour 4:** Write & run `tests/unit/test_dataset.py` (exact `uint16` range check, packed length == `512`, `y[t] == x[t+1]` alignment, zero train/val bleed, DataLoader batch shapes `[B, 512]`).
+- [x] **Hour 1:** Implement `scripts/prepare_pretrain_data.py` to tokenize cleaned splits once into compact memory-mapped binary token arrays (`uint16`, since vocab `8192 < 65535`!). *(Done 2027-01-01; pending live Colab run of ~325 MiB `fineweb-edu`.)*
+- [x] **Hour 2:** Implement `src/pixir/training/packer.py` & `dataset.py` (slice continuous packed stream with `EOS` separators into exact `512`-token windows returning `(x, y)` where `y` = `x` shifted by 1). *(Done 2027-01-01.)*
+- [ ] **Hour 3:** Configure PyTorch `DataLoader` (reproducible shuffle seed, pinned memory on CUDA, worker-safe RNG) and inspect decoded sample batches visually to verify correctness. *(Code done in `dataset.py`; awaiting owner Colab run of `prepare_pretrain_data.py` to inspect real Stage 1 window!)*
+- [x] **Hour 4:** Write & run `tests/unit/test_dataset.py` (exact `uint16` range check, packed length == `512`, `y[t] == x[t+1]` alignment, zero train/val bleed, DataLoader batch shapes `[B, 512]`). *(Done 2027-01-01: `222 passed in 9.00s` across `tests/unit`.)*
 - [ ] **Hour 5:** Append `packer.py`, `dataset.py`, `prepare_pretrain_data.py` to `docs/DOCUMENTATION_LOG.md`; commit.
 
 ### Day 14 — Training Loop, LR Schedule & Drive Checkpointing *(2027-01-14)*

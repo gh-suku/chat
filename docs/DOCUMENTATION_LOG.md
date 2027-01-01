@@ -895,3 +895,35 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Day 12 to `origin/main`.
   - Next: **Phase 3 · Day 13** (`scripts/prepare_pretrain_data.py`, `src/pixir/training/packer.py`, `src/pixir/training/dataset.py`, `tests/unit/test_dataset.py`), followed by streaming/tokenizing/packing the ~325 MiB Stage 1 dataset into `chatPixir` Drive on Colab!
+
+
+---
+
+### Entry #0031 — Implement `uint16` Sequence Packer, `PackedTokenDataset`, `DataLoader` & `prepare_pretrain_data.py`
+- **Date / Time:** 2027-01-01 16:03 (+05:30)
+- **Schedule Slot:** Phase 3 · Day 13 · Hours 1, 2, 3 (code), & 4
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0030`
+- **Files & Symbols Touched:**
+  - `src/pixir/training/packer.py` — `UINT16_MAX`, `compute_num_windows`, `encode_docs_to_bin`
+  - `src/pixir/training/dataset.py` — `PackedTokenDataset`, `create_dataloader`
+  - `scripts/prepare_pretrain_data.py` — `DEFAULT_PRETRAIN_MAX_BYTES`, `DEFAULT_SKIP_TOKENIZER_DOCS`, `main`
+  - `tests/unit/test_dataset.py` — 5 test functions (10 parametrized cases) covering window boundary math, `uint16` range & `<EOS>` separators, `512`-token `y[t]==x[t+1]` alignment, DataLoader reproducibility & shapes, pickle-safe memmap, error guards, and offline CLI `--skip-docs` / `--exclude-jsonl` zero-bleed pipeline
+  - `TRACKER.md` — ticked Day 13 Hours 1, 2, 4 (`Phase 3`: `8 / 30h`, `TOTAL`: `63 / 240h`)
+- **What Was Added / Changed:**
+  - Built compact `uint16` binary token packing (`vocab_size=8,192 <= 65,536`), pickle-safe lazy `np.memmap` dataset returning contiguous `(x, y)` `torch.long` windows of length `512`, reproducible worker-safe `DataLoader` factory, and end-to-end CLI to prepare Stage 1 `train.bin`/`val.bin`/`manifest.json` on Colab.
+- **Why It Was Added / Changed:**
+  - Tokenize Stage 1 once into compact memory-mapped files (`~160–170 MB` for ~84M tokens) for fast Colab T4 GPU pretraining while strictly excluding the 11,070 tokenizer docs and duplicate hashes (Rule 5).
+- **How It Works:**
+  - `compute_num_windows(T, seq_len, stride)` yields `(T - 1) // seq_len` for default non-overlapping input stride `seq_len` (each window reads `seq_len + 1` tokens so `y[t] == x[t + 1]`).
+  - `encode_docs_to_bin` appends `<EOS>` after every document, verifies IDs fit `< vocab_size <= 65536`, writes atomically via `.tmp` + `replace`, and returns SHA-256 + token counts.
+  - `PackedTokenDataset.__getstate__` drops the live `np.memmap` handle so multiprocessing workers open lazily without pickling errors; slices `.contiguous()` `torch.long` tensors `[seq_len]`.
+  - `create_dataloader` attaches a seeded `torch.Generator`, `seed_worker`, and auto `pin_memory=torch.cuda.is_available()`.
+  - `prepare_pretrain_data.py` skips `--skip-docs 11070` AND pre-seeds `seen_hashes` from `--exclude-jsonl`, verifies zero train/val overlap, writes `train.bin`/`val.bin`/`manifest.json`, and prints a decoded sample window 0 preview.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_dataset.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`222 passed in 9.00s`** (exit code `0`).
+- **Follow-ups / Known Limitations:**
+  - Owner to push Day 13 and run `scripts/prepare_pretrain_data.py` on Google Colab to build the ~325 MiB (`~84M` token) Stage 1 dataset in `/content/drive/MyDrive/chatPixir/data/processed/pretrain_fineweb_v1` and inspect sample window 0.
+  - Next after Colab data pack: **Phase 3 · Day 14** (`optim.py`, atomic Drive `checkpoint.py`, and `train_pretrain.py`)!
