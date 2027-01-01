@@ -1042,3 +1042,66 @@
   - Result: **`234 passed in 10.80s`** (exit code `0`).
 - **Follow-ups / Known Limitations:**
   - Push Day 15/16 prep, run **Cell 5** of `01_pretrain_colab.ipynb` on Colab T4 (~20 min), then share the final `pretrain_v1.log` milestones + generated samples so we build **Day 17 (`export_hf.py` → Hugging Face `Sudhanshuu/pixir-4180k` `v0.1-base` → Milestone 1!)**!
+
+
+---
+
+### Entry #0036 — Close Day 16 Full Stage 1 Pretraining (`val_loss=4.0759`, `ppl=58.90`)
+- **Date / Time:** 2027-01-01 16:54 (+05:30)
+- **Schedule Slot:** Phase 3 · Day 16 · Hours 1–5
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0035`
+- **Files & Symbols Touched:**
+  - `docs/BENCHMARKS_LOG.md` — appended `pretrain-v1-base` Stage 1 row
+  - `TRACKER.md` — closed Day 16 Hours 1–5 (`Phase 3`: `25 / 30h`, `TOTAL`: `80 / 240h`)
+  - *(Google Drive artifacts, not in Git)* `/content/drive/MyDrive/chatPixir/checkpoints/pretrain_v1/best.pt`, `/content/drive/MyDrive/chatPixir/logs/pretrain_v1.log`
+- **What Was Added / Changed:**
+  - Completed full from-scratch Stage 1 pretraining of `PIXIR-4180K` (`4,186,992` params, config hash `4c68278a1604`) on `74,956,800` tokens (`4,575` optimizer steps, effective batch `16,384` toks/step, AMP `fp16` on Colab Tesla T4) in **`21m 41s`** (`~61k tok/s`).
+- **Why It Was Added / Changed:**
+  - Train PIXIR's foundation language model checkpoint (`v0.1-base`) from random initialization (Rule 3) ahead of Hugging Face Hub export & Milestone 1 (Day 17).
+- **How It Works (Key Metrics):**
+  - `train_loss`: `9.0507` (step 1) → `4.0792` (step 4575).
+  - `val_loss` / `perplexity` monotonic drop across every eval checkpoint:
+    - step 250: `6.0512` / `424.63`
+    - step 500: `5.4271` / `227.48`
+    - step 1000: `4.8865` / `132.48`
+    - step 1500: `4.6463` / `104.20`
+    - step 2000: `4.4811` / `88.33`
+    - step 2500: `4.3331` / `76.18`
+    - step 3000: `4.2264` / `68.47`
+    - step 3500: `4.1512` / `63.51`
+    - step 4000: `4.1046` / `60.62`
+    - step 4500: `4.0786` / `59.07`
+    - **step 4575 (best.pt): `4.0759` / `58.90`**
+  - Zero NaNs, zero crashes, grad norm stable (`~0.7–1.05`).
+  - Note: greedy argmax sample repeated `"the sun is the sun..."` as expected for a 4.18M base model without temperature/top-p/repetition penalty; Day 17 probes use `temp=0.8, top_p=0.9, rep_penalty=1.15`.
+- **Tests Written & Verification:**
+  - `N/A — full GPU training run logged` (offline pipeline verified green in Entry `#0035`: `234 passed in 10.80s`).
+- **Follow-ups / Known Limitations:**
+  - Proceed to Day 17: verify `export_hf.py` + `test_hf_roundtrip.py`, upload `v0.1-base` to `Sudhanshuu/pixir-4180k`, verify clean HF reload, and celebrate **Milestone 1**!
+
+
+---
+
+### Entry #0037 — Implement Hugging Face Exporter (`scripts/export_hf.py`) & Round-Trip Integration Test
+- **Date / Time:** 2027-01-01 16:56 (+05:30)
+- **Schedule Slot:** Phase 3 · Day 17 · Hours 1, 2, & 4
+- **Change Type:** `ADDED` / `FIXED`
+- **Previous Entry Ref:** `Updates #0036`
+- **Files & Symbols Touched:**
+  - `scripts/export_hf.py` — `REQUIRED_EXPORT_FILES`, `_render_model_card`, `sample_continuation`, `_scan_export_for_secrets`, `export_hf_bundle`, `main`
+  - `tests/integration/test_hf_roundtrip.py` — 2 integration tests verifying 8-file bundle, model card population, secret scanner rejection, tied-weight preservation, exact logit reload (`atol=1e-5`), and generation from reloaded model
+  - `TRACKER.md` — ticked Day 17 Hours 1, 2, 4 (`Phase 3`: `28 / 30h`, `TOTAL`: `83 / 240h`)
+- **What Was Added / Changed:**
+  - Added complete Hugging Face Hub export pipeline producing all 8 files (`config.json`, non-duplicated `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`, `generation_config.json`, `training_config.json`, populated `README.md`, MIT `LICENSE`), running 3 sampled base probes (`temp=0.8, top_p=0.9, rep_penalty=1.15`), scanning for accidental secret leaks, and supporting `--upload` via `HF_TOKEN` env var (no hardcoded tokens).
+  - **Guard added during testing:** `export_hf_bundle` now explicitly checks `tokenizer.vocab_size == cfg.vocab_size` before exporting (caught during initial integration test when fixture corpus yielded `308` tokens vs `320` config!).
+- **Why It Was Added / Changed:**
+  - Publish `v0.1-base` cleanly to `https://huggingface.co/Sudhanshuu/pixir-4180k` with verified reload equivalence to hit **Milestone 1** (Rule 1, Rule 2, Rule 9).
+- **How It Works:**
+  - Uses `PIXIRModel.save_pretrained_like()` (no tied-weight duplication) and `PIXIRTokenizer.save()`, renders `README.md` with exact locked `4,186,992` params / `d_ff=744` / `val_loss` / `perplexity` / `ODC-By v1.0` attribution / honest limitations, verifies all 8 files exist, scans text files against token regexes & rejects `.env`/`.pt`/`.key`, and uploads + tags `v0.1-base` via `huggingface_hub.HfApi` when `--upload` is passed.
+- **Tests Written & Verification:**
+  - File: `tests/integration/test_hf_roundtrip.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`236 passed in 10.47s`** (exit code `0`).
+- **Follow-ups / Known Limitations:**
+  - Owner to push Day 17, export + upload `v0.1-base` to `Sudhanshuu/pixir-4180k` via Colab Secrets (`HF_TOKEN`), and verify fresh `snapshot_download` reload — then close **Phase 3 & Milestone 1 (`30 / 30h`)** and tag `v0.1-base`!

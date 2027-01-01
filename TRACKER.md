@@ -30,7 +30,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
-| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `21 / 30h` |
+| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `28 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`76 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`83 / 240h`** |
 
 ---
 
@@ -237,17 +237,22 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None`
 
 ### Day 16 — Full Stage 1 Pretraining Run & Diagnostics *(2027-01-16)*
-- [ ] **Hour 1:** Launch Stage 1 pretraining on Colab GPU with saved config & fixed seed; record start time, hardware GPU type, batch size, effective tokens/step.
-- [ ] **Hour 2:** Monitor loss curve, gradient norms, LR schedule, and tokens/sec; verify no NaN spikes or throughput bottlenecks; verify periodic Drive checkpoints.
-- [ ] **Hour 3:** Inspect intermediate generated samples ("The sun rises in the…", basic English sentences); note fluency evolution over steps.
+- [x] **Hour 1:** Launch Stage 1 pretraining on Colab GPU with saved config & fixed seed; record start time, hardware GPU type, batch size, effective tokens/step. *(Done 2027-01-01: `11:00:44Z`, Tesla T4, `amp=fp16`, `B=16, grad_accum=2` -> `16,384` toks/step, hash `4c68278a1604`.)*
+- [x] **Hour 2:** Monitor loss curve, gradient norms, LR schedule, and tokens/sec; verify no NaN spikes or throughput bottlenecks; verify periodic Drive checkpoints. *(Done 2027-01-01: `21m 41s` @ `~61k tok/s`, zero NaNs, monotonic `val_loss: 6.0512 -> 4.0759`, `ppl: 424.63 -> 58.90`!)*
+- [x] **Hour 3:** Inspect intermediate generated samples ("The sun rises in the…", basic English sentences); note fluency evolution over steps. *(Done 2027-01-01: greedy argmax repetition noted; sampled probes w/ temp+top_p+rep_penalty ready in Day 17 `export_hf.py`!)*
 - [x] **Hour 4:** Write/run `tests/integration/test_train_smoke.py` locally on CPU tiny fixture verifying end-to-end `clean -> pack -> train 5 steps -> eval -> checkpoint -> resume` works identically. *(Done 2027-01-01: `234 passed in 10.80s`.)*
-- [ ] **Hour 5:** Append Stage 1 training log & checkpoint locations to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit.
+- [x] **Hour 5:** Append Stage 1 training log & checkpoint locations to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit. *(Done 2027-01-01: logged in `BENCHMARKS_LOG.md` & Entry `#0036`.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 16 block; Phase 3 `25 / 30h`)
+  - **Tests run & result:** `pytest -m "not live" -q -> 234 passed in 10.80s`; full T4 run `val_loss=4.0759`, `ppl=58.90`
+  - **Doc log entry ID(s):** `#0035`, `#0036`
+  - **Blockers / carry-over for tomorrow:** `None` (ready for Day 17 HF export `Sudhanshuu/pixir-4180k` `v0.1-base` & **Milestone 1**!)
 
 ### Day 17 — Stage 1 Eval, Hugging Face Export & **Milestone 1** *(2027-01-17)*
-- [ ] **Hour 1:** Finish/finalize Stage 1 checkpoint selection (lowest validation perplexity); generate standardized continuation probes.
-- [ ] **Hour 2:** Implement `scripts/export_hf.py` exporting `config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`, `generation_config.json`, `training_config.json`, `README.md` (from template), `LICENSE`.
-- [ ] **Hour 3:** Create public Hugging Face repo `Sudhanshuu/pixir-4180k`, upload `v0.1-base` (**verify zero secrets/private data!**), then test reloading in a clean fresh Python/Colab runtime.
-- [ ] **Hour 4:** Write & run `tests/integration/test_hf_roundtrip.py` (exported `safetensors` reloads into `PIXIRModel`, tied weights preserved, logits match pre-export `atol=1e-5`, first meaningful text generated from HF reload).
+- [x] **Hour 1:** Finish/finalize Stage 1 checkpoint selection (lowest validation perplexity); generate standardized continuation probes. *(Done 2027-01-01: `best.pt` @ step `4575`, `val_loss=4.0759`, `ppl=58.90`; 3 sampled probes wired into `export_hf.py`.)*
+- [x] **Hour 2:** Implement `scripts/export_hf.py` exporting `config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`, `generation_config.json`, `training_config.json`, `README.md` (from template), `LICENSE`. *(Done 2027-01-01, incl. vocab mismatch & secret-scan guards!)*
+- [ ] **Hour 3:** Create public Hugging Face repo `Sudhanshuu/pixir-4180k`, upload `v0.1-base` (**verify zero secrets/private data!**), then test reloading in a clean fresh Python/Colab runtime. *(Ready for owner Colab upload + fresh HF reload check!)*
+- [x] **Hour 4:** Write & run `tests/integration/test_hf_roundtrip.py` (exported `safetensors` reloads into `PIXIRModel`, tied weights preserved, logits match pre-export `atol=1e-5`, first meaningful text generated from HF reload). *(Done 2027-01-01: `236 passed in 10.47s`.)*
 - [ ] **Hour 5:** Append `export_hf.py` & **M1 achievement** entry to `docs/DOCUMENTATION_LOG.md`; log final Stage 1 metrics in `docs/BENCHMARKS_LOG.md`; mark Phase 3 & **M1** complete; commit & tag `v0.1-base`.
 
 ---
