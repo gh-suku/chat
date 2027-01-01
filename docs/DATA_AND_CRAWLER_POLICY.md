@@ -8,7 +8,8 @@
 
 | Dataset Name | Usage (`Pretrain` / `SFT` / `Eval`) | Source & Version | License | Cleaning Applied | PII / Toxicity Check | Approved Date |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| *(Phase 3, Day 12)* | Pretrain | TBD (open licensed English corpus) | TBD | Normalize, dedup, length filter | Planned | — |
+| `fineweb-edu` (streamed ~50 MB slice) | Tokenizer (Phase 1 BPE) | `HuggingFaceFW/fineweb-edu` (`sample-10BT`, `train`, streaming) | `ODC-By v1.0` (attribution; commercial & public weights OK) | NFC Unicode norm, control-char strip, whitespace/newline cleanup, min 20 chars | Public educational web corpus; no raw data committed | 2027-01-01 |
+| *(Phase 3, Day 12)* | Pretrain | TBD (open licensed English corpus; keep disjoint from SFT/eval) | TBD | Normalize, dedup, length filter | Planned | — |
 | *(Phase 4, Day 18)* | SFT | TBD (curated grammar/rewrite/QA examples) | TBD | Format, dedup, zero overlap check | Planned | — |
 | *(Phase 4, Day 18)* | Eval | Held-out internal benchmark prompts | Internal | Never used in training | Verified | — |
 

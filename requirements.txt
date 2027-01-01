@@ -3,7 +3,7 @@
 # (Also mirrored in pyproject.toml; keep in sync when adding deps.)
 
 torch
-tokenizers
+tokenizers>=0.20,<1.0.0
 datasets
 huggingface_hub
 safetensors

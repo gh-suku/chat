@@ -28,7 +28,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | Phase | Name | Days | Hours | Milestone | Status | Completed |
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
-| **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Not Started | `0 / 15h` |
+| **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | In Progress | `4 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`10 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`14 / 240h`** |
 
 ---
 
@@ -73,10 +73,10 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 1 — BPE Tokenizer (Days 3–5 · 15 Hours)
 
 ### Day 3 — Normalization, Corpus Prep & BPE Training *(2027-01-03)*
-- [ ] **Hour 1:** Study BPE mechanics (byte-level vs UTF-8 normalization, merges, special tokens). Select & log tokenizer corpus license in `docs/DATA_AND_CRAWLER_POLICY.md`.
-- [ ] **Hour 2:** Implement `src/pixir/tokenizer/normalize.py` (UTF-8 NFC/NFKC choice, whitespace cleanup, control-char stripping) and corpus loader.
-- [ ] **Hour 3:** Implement `src/pixir/tokenizer/train_bpe.py` using Hugging Face `tokenizers` (`vocab_size=8192`, special tokens `<BOS>`, `<EOS>`, `<PAD>`, `<UNK>`). Train initial tokenizer artifact locally/Colab.
-- [ ] **Hour 4:** Write & run `tests/unit/test_tokenizer_train.py` (vocab size == `8192`, unique special IDs, deterministic training on fixture corpus, normalization idempotency).
+- [x] **Hour 1:** Study BPE mechanics (byte-level vs UTF-8 normalization, merges, special tokens). Select & log tokenizer corpus license in `docs/DATA_AND_CRAWLER_POLICY.md`. *(Done 2027-01-01: locked Byte-level BPE + `NFC` + preserve case + `<PAD>=0, <BOS>=1, <EOS>=2, <UNK>=3`; approved `HuggingFaceFW/fineweb-edu` `sample-10BT` streamed ~50 MB slice under `ODC-By v1.0`.)*
+- [x] **Hour 2:** Implement `src/pixir/tokenizer/normalize.py` (UTF-8 NFC/NFKC choice, whitespace cleanup, control-char stripping) and corpus loader. *(Done 2027-01-01: `normalize.py` + `corpus.py` implemented; pending Day 3 Hour 4 `tests/unit/test_tokenizer_train.py` per Rule 2.)*
+- [x] **Hour 3:** Implement `src/pixir/tokenizer/train_bpe.py` using Hugging Face `tokenizers` (`vocab_size=8192`, special tokens `<BOS>`, `<EOS>`, `<PAD>`, `<UNK>`). Train initial tokenizer artifact locally/Colab. *(Code done 2027-01-01; pinned `tokenizers>=0.20,<1.0.0` (`0.23.3`) because `1.0.1` removed `trainers`. Pending Day 3 Hour 4 tests + owner Colab training run into `chatPixir` Drive.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_tokenizer_train.py` (vocab size == `8192`, unique special IDs, deterministic training on fixture corpus, normalization idempotency). *(Done 2027-01-01: `108 passed in 5.23s` across full `tests/unit` suite, incl. exact `8192` vocab + `tokenizers<1.0.0` regression test.)*
 - [ ] **Hour 5:** Append `normalize.py` & `train_bpe.py` entries to `docs/DOCUMENTATION_LOG.md`; update tracker; commit.
 
 ### Day 4 — `PIXIRTokenizer` Wrapper Class *(2027-01-04)*

@@ -386,3 +386,129 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push this closeout edit (`TRACKER.md` + `docs/DOCUMENTATION_LOG.md`).
   - Next phase: **Phase 1 — BPE Tokenizer (8,192 vocab)** starting at **Day 3 · Hour 1** (corpus license selection in `docs/DATA_AND_CRAWLER_POLICY.md`, normalization, and `train_bpe.py`).
+
+
+---
+
+### Entry #0013 — Lock Byte-Level BPE Design & Register `fineweb-edu` Tokenizer Corpus (`ODC-By v1.0`)
+- **Date / Time:** 2027-01-01 15:18 (+05:30)
+- **Schedule Slot:** Phase 1 · Day 03 · Hour 1
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0012`
+- **Files & Symbols Touched:**
+  - `docs/DATA_AND_CRAWLER_POLICY.md` — Section 1 Dataset Registry row for Phase 1 BPE tokenizer corpus
+  - `TRACKER.md` — ticked Day 3 Hour 1 (`Phase 1`: `In Progress`)
+- **What Was Added / Changed:**
+  - Recorded owner-approved tokenizer corpus: streamed ~50 MB slice of `HuggingFaceFW/fineweb-edu` (`sample-10BT`, `train`, `ODC-By v1.0` license).
+  - Locked tokenizer architecture choices: Byte-level BPE (`ByteLevel` pre-tokenizer + `ByteLevel` decoder), `NFC` Unicode normalization, case preserved, special token IDs `<PAD>=0`, `<BOS>=1`, `<EOS>=2`, `<UNK>=3` (`vocab_size=8,192`: 4 specials + 256 byte tokens + 7,932 merges).
+- **Why It Was Added / Changed:**
+  - Byte-level BPE ensures lossless UTF-8 round-trips (0% lossy `<UNK>` on typos, emojis, symbols, and real user text for grammar correction and chat); `ODC-By v1.0` allows attribution-based model training and public weight release on `Sudhanshuu/pixir-4180k`.
+- **How It Works:**
+  - Only a streamed ~50 MB slice is consumed for BPE merge learning; raw data stays out of Git (`.gitignore` covers `data/raw/`), and SFT/eval sets remain strictly separated (Rule 5).
+- **Tests Written & Verification:**
+  - `N/A — docs/design decision only`.
+- **Follow-ups / Known Limitations:**
+  - Attribute `HuggingFaceFW/fineweb-edu` (`ODC-By v1.0`) in the final Hugging Face model card (`README.md`) during export (Phase 3 / Phase 10).
+
+---
+
+### Entry #0014 — Implement Text Normalization (`normalize.py`) & Streaming Corpus Loaders (`corpus.py`)
+- **Date / Time:** 2027-01-01 15:18 (+05:30)
+- **Schedule Slot:** Phase 1 · Day 03 · Hour 2
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0013`
+- **Files & Symbols Touched:**
+  - `src/pixir/tokenizer/normalize.py` — `NormForm`, `DEFAULT_NORM_FORM`, `normalize_text`, `iter_normalized_texts`
+  - `src/pixir/tokenizer/corpus.py` — `DEFAULT_HF_TOKENIZER_DATASET`, `DEFAULT_HF_TOKENIZER_SUBSET`, `DEFAULT_TOKENIZER_MAX_BYTES`, `iter_text_file`, `iter_jsonl_texts`, `iter_hf_streaming_texts`, `write_corpus_jsonl`
+  - `TRACKER.md` — ticked Day 3 Hour 2 (`Phase 1`: `2 / 15h`, `TOTAL`: `12 / 240h`)
+- **What Was Added / Changed:**
+  - Added idempotent UTF-8 text normalization defaulting to `NFC` (preserving case, punctuation, paragraph breaks up to 2 newlines, and `U+200D` ZWJ for compound emojis).
+  - Added local plain-text, JSONL, and streaming Hugging Face dataset loaders enforcing `min_chars` and hard UTF-8 `max_bytes` caps, plus atomic JSONL writer returning `{path, docs, text_bytes, sha256}` manifest stats.
+- **Why It Was Added / Changed:**
+  - Feed clean, reproducible, bounded-size English text into Byte-level BPE training without downloading multi-gigabyte datasets or committing raw data to Git.
+- **How It Works:**
+  - `normalize_text(text, form="NFC", collapse_spaces=True, max_consecutive_newlines=2)`: validates inputs, applies `unicodedata.normalize(form, text)`, converts `\r\n`/`\r` to `\n`, strips BOM/zero-width junk (preserving `U+200D`) and C0/C1 control characters (`Cc`) except `\n`/`\t`, maps alternative Unicode spaces to ASCII `" "`, trims/collapses horizontal whitespace per line, caps consecutive newlines, and strips leading/trailing newlines. Idempotent: `normalize_text(normalize_text(x)) == normalize_text(x)`.
+  - `iter_hf_streaming_texts(...)` accepts an injectable `dataset_loader` for offline unit testing; defaults to `datasets.load_dataset(..., streaming=True)` lazily imported on demand.
+  - `write_corpus_jsonl(...)` writes UTF-8 JSONL to a `.tmp` sibling, atomically renames to `output_path`, and computes SHA-256 digest of written bytes for manifest tracking.
+- **Tests Written & Verification:**
+  - Quick smoke check executed in `.venv` (below).
+  - **Unit tests pending (Rule 2):** `tests/unit/test_tokenizer_train.py` is scheduled in **Phase 1 · Day 3 · Hour 4**.
+- **Follow-ups / Known Limitations:**
+  - Proceed to **Phase 1 · Day 3 · Hour 3**: implement `src/pixir/tokenizer/train_bpe.py` using HF `tokenizers` (`ByteLevel` BPE, `vocab_size=8192`, specials `<PAD>=0, <BOS>=1, <EOS>=2, <UNK>=3`) and train the initial tokenizer artifact.
+
+
+---
+
+### Entry #0015 — Pin `tokenizers>=0.20,<1.0.0` (Restore `BpeTrainer` Removed in 1.0.x)
+- **Date / Time:** 2027-01-01 15:25 (+05:30)
+- **Schedule Slot:** Phase 1 · Day 03 · Hour 3 (Dependency Fix)
+- **Change Type:** `FIXED`
+- **Previous Entry Ref:** `Updates #0004, #0009`
+- **Files & Symbols Touched:**
+  - `requirements.txt` — pinned `tokenizers>=0.20,<1.0.0`
+  - `pyproject.toml` — pinned `tokenizers>=0.20,<1.0.0`
+  - `notebooks/00_env_check.ipynb` — updated Cell 3 `pkgs` list to `"tokenizers>=0.20,<1.0.0"`
+- **What Was Added / Changed:**
+  - Replaced unpinned `tokenizers` (which resolved to `1.0.1` in `.venv`) with `tokenizers>=0.20,<1.0.0` (`0.23.3` installed cleanly on Python 3.14.0).
+- **Why It Was Added / Changed:**
+  - In `tokenizers 1.0.0+`, Hugging Face split the package to focus on compiled inference and removed `tokenizers.trainers` (`BpeTrainer`) and `pre_tokenizers.ByteLevel`, causing `ImportError: cannot import name 'trainers' from 'tokenizers'`.
+- **How It Works:**
+  - `tokenizers 0.23.3` provides `cp310-abi3` wheels compatible with Python 3.10–3.14 (local `3.14.0` and Colab `3.13.18`), restores `trainers.BpeTrainer` + `pre_tokenizers.ByteLevel`, and works cleanly with `huggingface-hub 2.9.0`.
+- **Tests Written & Verification:**
+  - Verified install + smoke test in `.venv`: `tokenizers 0.23.3` trained a toy Byte-level BPE with specials `{'<PAD>': 0, '<BOS>': 1, '<EOS>': 2, '<UNK>': 3}` and round-tripped `'Hello world! 👩\u200d💻'` identically.
+  - Regression test planned in `tests/unit/test_tokenizer_train.py` (Day 3 Hour 4).
+- **Follow-ups / Known Limitations:**
+  - On Colab, run `pip install -q "tokenizers>=0.20,<1.0.0"` before running `train_bpe.py`. Revisit `tokenizers 1.x` only once its redesigned training API ships or solely for inference deployment.
+
+---
+
+### Entry #0016 — Implement Byte-Level BPE Trainer & CLI (`train_bpe.py`)
+- **Date / Time:** 2027-01-01 15:25 (+05:30)
+- **Schedule Slot:** Phase 1 · Day 03 · Hour 3
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0013, #0014, #0015`
+- **Files & Symbols Touched:**
+  - `src/pixir/tokenizer/train_bpe.py` — `BYTE_ALPHABET_SIZE`, `BPETrainConfig`, `build_bpe_config_from_yaml`, `build_empty_byte_level_bpe`, `train_bpe_from_iterator`, `save_tokenizer_artifacts`, `main`
+  - `TRACKER.md` — ticked Day 3 Hour 3 (`Phase 1`: `3 / 15h`, `TOTAL`: `13 / 240h`)
+- **What Was Added / Changed:**
+  - Implemented from-scratch Byte-level BPE training pipeline wrapping HF `tokenizers` (`0.23.3`) with `NFC` normalization, case preservation, `ByteLevel` pre-tokenizer/post-processor/decoder, 256-byte initial alphabet, locked special IDs (`<PAD>=0`, `<BOS>=1`, `<EOS>=2`, `<UNK>=3`), atomic artifact export (`tokenizer.json` + `tokenizer_config.json`), and a reproducible CLI supporting `hf` streaming, `jsonl`, and `text` sources plus optional corpus SHA-256 caching.
+- **Why It Was Added / Changed:**
+  - Build PIXIR's independent 8,192-vocab tokenizer (Rule 3) cleanly and reproducibly on Google Colab (streaming 50 MiB from `fineweb-edu` into `chatPixir` Drive) without downloading multi-gigabyte datasets.
+- **How It Works:**
+  - `BPETrainConfig` enforces distinct non-empty specials, `vocab_size >= len(specials) + 256` (`260`), `min_frequency >= 1`, and `norm_form in {"NFC", "NFKC"}`.
+  - `build_bpe_config_from_yaml()` reads `vocab_size` and special tokens from `configs/model_4180k.yaml` (single source of truth).
+  - `_verify_special_ids()` asserts exact ID assignment `<PAD>=0, <BOS>=1, <EOS>=2, <UNK>=3` after training.
+  - `train_bpe_from_iterator()` rejects empty corpora with `ValueError`.
+  - `save_tokenizer_artifacts()` atomically writes `tokenizer.json` and `tokenizer_config.json` (recording actual/target vocab size, special IDs, `tokenizers_version`, UTC timestamp, and corpus manifest stats).
+  - CLI (`python -m pixir.tokenizer.train_bpe`) supports `--corpus-out` so the exact streamed ~50 MiB normalized slice is cached with SHA-256 before training.
+- **Tests Written & Verification:**
+  - **Unit tests pending (Rule 2):** `tests/unit/test_tokenizer_train.py` is scheduled next in **Phase 1 · Day 3 · Hour 4**.
+  - **Live Colab training pending:** user to run `train_bpe.py` on Colab into `/content/drive/MyDrive/chatPixir/artifacts/tokenizer_v1` once Day 3 Hour 4 passes and Day 3 is pushed.
+- **Follow-ups / Known Limitations:**
+  - Proceed to **Phase 1 · Day 3 · Hour 4**: write and run `tests/unit/test_tokenizer_train.py` + `pytest tests/unit -q`.
+
+
+---
+
+### Entry #0017 — Add & Pass Unit Tests for Normalization, Corpus Loaders & BPE Trainer (`test_tokenizer_train.py`)
+- **Date / Time:** 2027-01-01 15:27 (+05:30)
+- **Schedule Slot:** Phase 1 · Day 03 · Hour 4
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0014, #0015, #0016`
+- **Files & Symbols Touched:**
+  - `tests/unit/test_tokenizer_train.py` — 25 test cases covering `normalize.py`, `corpus.py`, `train_bpe.py`, and the Entry `#0015` `tokenizers<1.0.0` regression test
+  - `TRACKER.md` — ticked Day 3 Hour 4 (`Phase 1`: `4 / 15h`, `TOTAL`: `14 / 240h`)
+- **What Was Added / Changed:**
+  - Added offline deterministic tests for Unicode normalization, streaming/local corpus loaders, SHA-256 atomic JSONL caching, Byte-level BPE training (exact `vocab_size == 8192`), determinism, lossless emoji/UTF-8 round-trip, and CLI end-to-end execution.
+- **Why It Was Added / Changed:**
+  - Verify all Day 3 tokenizer training code under Rule 2 before pushing to GitHub and running the 50 MiB `fineweb-edu` training job on Google Colab.
+- **How It Works:**
+  - `test_tokenizers_training_api_available` guards against accidental upgrades to `tokenizers 1.x` (missing `trainers.BpeTrainer` / `pre_tokenizers.ByteLevel`).
+  - `_synthetic_english_corpus()` builds enough deterministic prefix/root/suffix word combinations so `train_bpe_from_iterator(..., vocab_size=8192, min_frequency=1)` genuinely hits `8,192` tokens offline in <1s.
+  - Note: initial run hit `1 failed` due to `fake_loader` using keyword `name_arg` instead of `name` (matching `datasets.load_dataset(path, name=...)`); fixed in the test double and re-ran cleanly.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_tokenizer_train.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`108 passed in 5.23s`** (exit code `0`) — 45 `test_config.py` + 38 `test_utils.py` + 25 `test_tokenizer_train.py`
+- **Follow-ups / Known Limitations:**
+  - Push Day 3 to `origin/main`, run the 50 MiB `fineweb-edu` Byte-level BPE training CLI on Google Colab saving to `/content/drive/MyDrive/chatPixir/artifacts/tokenizer_v1`, then record the training summary & SHA-256 manifest in **Phase 1 · Day 3 · Hour 5**.
