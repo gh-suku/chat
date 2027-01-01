@@ -32,13 +32,13 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Complete | `20 / 20h` |
-| **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
+| **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | In Progress | `5 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`105 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`110 / 240h`** |
 
 ---
 
@@ -317,11 +317,16 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 5 — Inference Engine & KV Caching (Days 22–26 · 25 Hours)
 
 ### Day 22 — Sampling Engine & Baseline Autoregressive Generator *(2027-01-22)*
-- [ ] **Hour 1:** Implement `src/pixir/inference/sampling.py` (greedy argmax, temperature scaling, top-k filtering, top-p nucleus filtering, repetition penalty).
-- [ ] **Hour 2:** Implement non-cached baseline `generate()` and token-by-token streaming iterator (`yield` text chunks) with `EOS` stopping and `max_new_tokens` cap.
-- [ ] **Hour 3:** Guard UTF-8 multi-byte streaming decoding so partial byte sequences never yield garbled replacement characters.
-- [ ] **Hour 4:** Write & run `tests/unit/test_sampling.py` (greedy deterministic, `top_k=1 == greedy`, top-p keeps valid prob mass, repetition penalty lowers seen-token logit, `EOS` stops immediately, context cap enforced).
-- [ ] **Hour 5:** Append `sampling.py` & baseline `generator.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/inference/sampling.py` (greedy argmax, temperature scaling, top-k filtering, top-p nucleus filtering, repetition penalty). *(Done 2027-01-01: `SamplingConfig` w/ `penalize_prompt=False` default, pure FP32 helpers, isolated `torch.Generator`.)*
+- [x] **Hour 2:** Implement non-cached baseline `generate()` and token-by-token streaming iterator (`yield` text chunks) with `EOS` stopping and `max_new_tokens` cap. *(Done 2027-01-01: `GenerationResult`, `resolve_prompt_ids`, `stream_generate_tokens`, `stream_generate`, `generate`.)*
+- [x] **Hour 3:** Guard UTF-8 multi-byte streaming decoding so partial byte sequences never yield garbled replacement characters. *(Done 2027-01-01: `UTF8StreamDecoder` holds back incomplete trailing `\ufffd` with 4-token anti-stall bound.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_sampling.py` (greedy deterministic, `top_k=1 == greedy`, top-p keeps valid prob mass, repetition penalty lowers seen-token logit, `EOS` stops immediately, context cap enforced). *(Done 2027-01-01: `266 passed in 13.10s` across full offline suite!)*
+- [x] **Hour 5:** Append `sampling.py` & baseline `generator.py` entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0047`; commit commands provided to owner; next: **Day 23** `kv_cache.py`!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 22 block; Phase 5 `5 / 25h`)
+  - **Tests run & result:** `pytest -m "not live" -q -> 266 passed in 13.10s`
+  - **Doc log entry ID(s):** `#0047`
+  - **Blockers / carry-over for tomorrow:** `None` (next: **Day 23** `src/pixir/inference/kv_cache.py` pre-allocated `[B, n_heads, max_seq_len, d_head]` buffers!)
 
 ### Day 23 — KV Cache Design & Tensor Allocation *(2027-01-23)*
 - [ ] **Hour 1:** Design `src/pixir/inference/kv_cache.py` (`KVCache` storing `[B, n_heads, max_seq_len, d_head]` pre-allocated buffers per layer + write cursor `seq_len` — matching exact verified `2.25 MiB @ FP16` / `4.50 MiB @ FP32` budget!).

@@ -1391,6 +1391,37 @@
   - Optional post-v1 / research follow-up: `v0.3-instruct` pass with longer SFT epochs (`bad_evals=0/4` at step 1410), non-identity-weighted grammar correction examples, and dedicated `message_drafting` data.
 
 
+---
+
+### Entry #0047 — Start Phase 5 & Implement Sampling Primitives (`sampling.py`) and Streaming Baseline (`generator.py`)
+- **Date / Time:** 2027-01-01 17:55 (+05:30)
+- **Schedule Slot:** Phase 5 · Day 22 · Hours 1–5
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0044, #0046`
+- **Files & Symbols Touched:**
+  - `src/pixir/inference/sampling.py` — `SamplingConfig`, `apply_repetition_penalty`, `apply_temperature`, `apply_top_k`, `apply_top_p`, `compute_filtered_probs`, `sample_next_token`
+  - `src/pixir/inference/generator.py` — `GenerationResult`, `UTF8StreamDecoder`, `resolve_prompt_ids`, `stream_generate_tokens`, `stream_generate`, `generate`
+  - `tests/unit/test_sampling.py` — 6 unit tests covering config validation, greedy/`top_k=1`/local-generator determinism, temperature/top-k/top-p probability invariants, repetition penalty lowering positive & negative seen logits, UTF-8 multi-byte emoji streaming with zero mid-stream `\ufffd`, `EOS` immediate stop, context cap, `max_new_tokens=0`, and `generate()` == `stream_generate()` equivalence
+  - `TRACKER.md` — marked `Phase 5` `In Progress` (`5 / 25h`, `TOTAL`: `110 / 240h`), closed Day 22 Hours 1–5
+- **What Was Added / Changed:**
+  - Implemented clean, composable, FP32-promoted sampling primitives carrying forward the Phase 4 finding (`penalize_prompt=False` by default so repetition penalty never blocks valid word copying in grammar/rewrite tasks).
+  - Implemented the non-cached autoregressive baseline generator (`generate`, `stream_generate`, `stream_generate_tokens`) with strict `max_seq_len` tail context capping, immediate `<EOS>` stopping, `model.training` restoration in `finally`, isolated per-call `torch.Generator` seeding (thread-safe for future FastAPI concurrent requests), and `UTF8StreamDecoder` multi-byte safety.
+- **Why It Was Added / Changed:**
+  - Establish the clean, tested non-cached inference baseline required before implementing the pre-allocated KV cache (Days 23–24) and benchmarking speedup/RAM (Day 25 → Milestone 2).
+- **How It Works:**
+  - `apply_repetition_penalty` clones logits and applies `val / penalty` for `val > 0` or `val * penalty` for `val <= 0` on unique valid IDs.
+  - `apply_top_p` sorts descending, removes tokens where `cum_probs - probs >= top_p`, always retaining index `0` (top-1 token) to prevent empty distributions or NaNs.
+  - `UTF8StreamDecoder` decodes the full accumulated `generated_ids` list so Byte-level BPE leading spaces stay exact, emitting clean prefixes while holding back trailing `\ufffd` bytes up to `_MAX_UTF8_HOLD_TOKENS = 4` (flushed unconditionally at end-of-stream).
+  - `resolve_prompt_ids` handles `str` or `Sequence[int]`, seeds `[bos_token_id]` on empty input, and keeps the trailing `max_seq_len` tokens if longer.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_sampling.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`266 passed in 13.10s`** (exit code `0`) — 260 existing + 6 new Day 22 tests.
+- **Follow-ups / Known Limitations:**
+  - Next: **Phase 5 · Day 23** — `src/pixir/inference/kv_cache.py` pre-allocated `[B, n_heads, max_seq_len, d_head]` KV-cache buffers matching the verified `2.25 MiB @ FP16` / `4.50 MiB @ FP32` budget, followed by Day 24 model wiring & exact logit equivalence (`max_abs_diff < 1e-4` FP32).
+
+
+
 
 
 
