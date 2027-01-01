@@ -552,20 +552,61 @@ def clean_and_dedup_sft_records(
     return kept, stats
 
 
+class _DisjointSet:
+    """Minimal union-find structure for grouping overlapping records into one split."""
+
+    def __init__(self, size: int) -> None:
+        self._parent = list(range(size))
+        self._rank = [0] * size
+
+    def find(self, idx: int) -> int:
+        parent = self._parent
+        while parent[idx] != idx:
+            parent[idx] = parent[parent[idx]]
+            idx = parent[idx]
+        return idx
+
+    def union(self, a: int, b: int) -> None:
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return
+        if self._rank[ra] < self._rank[rb]:
+            ra, rb = rb, ra
+        self._parent[rb] = ra
+        if self._rank[ra] == self._rank[rb]:
+            self._rank[ra] += 1
+
+
+def _record_exact_keys(record: Mapping[str, Any]) -> list[str]:
+    """Return canonical exact-text hashes matching ``check_split_overlap.py`` views."""
+    keys = [canonical_record_hash(record)]
+    inp = str(record.get("input", "") or "").strip()
+    out = str(record.get("output", "") or "").strip()
+    if inp:
+        keys.append(canonical_text_hash(inp))
+    if out:
+        keys.append(canonical_text_hash(out))
+    return keys
+
+
 def balance_and_split_sft(
     records: Sequence[dict[str, str]],
     cfg: SFTPrepareConfig,
 ) -> tuple[list[dict[str, str]], list[dict[str, str]], list[dict[str, str]]]:
-    """Deterministically cap per-task counts and create disjoint stratified train/val/test."""
+    """Cap per-task counts and create disjoint train/val/test grouped by exact text.
+
+    Groups records sharing any exact normalized ``input``, ``output``, or full-record
+    text via union-find so multi-task variants of the same sentence (e.g. CoEdIT
+    ``gec`` + ``paraphrase`` on the same ``input``, or ``A.output == B.input``) never
+    straddle two splits. Oversized components (>20 rows, e.g. trivial ``"Yes."``
+    answers) are placed cleanly in ``train`` so val/test sizes stay balanced.
+    """
     by_task: dict[str, list[dict[str, str]]] = defaultdict(list)
     for rec in records:
         by_task[rec["task_type"]].append(rec)
 
     rng = random.Random(cfg.seed)
-    train_out: list[dict[str, str]] = []
-    val_out: list[dict[str, str]] = []
-    test_out: list[dict[str, str]] = []
-
+    selected: list[dict[str, str]] = []
     for task in ALLOWED_TASK_TYPES:
         group = list(by_task.get(task, ()))
         if not group:
@@ -574,32 +615,83 @@ def balance_and_split_sft(
         cap = cfg.per_task_caps.get(task, len(group))
         if cap == 0:
             continue
-        selected = group[:cap]
-        n = len(selected)
-        if n < 3:
-            train_out.extend(selected)
+        selected.extend(group[:cap])
+
+    if not selected:
+        return [], [], []
+
+    # Union records sharing any exact normalized input, output, or full text hash.
+    dsu = _DisjointSet(len(selected))
+    first_owner: dict[str, int] = {}
+    for idx, rec in enumerate(selected):
+        for key in _record_exact_keys(rec):
+            owner = first_owner.get(key)
+            if owner is None:
+                first_owner[key] = idx
+            else:
+                dsu.union(owner, idx)
+
+    comp_map: dict[int, list[dict[str, str]]] = defaultdict(list)
+    for idx, rec in enumerate(selected):
+        comp_map[dsu.find(idx)].append(rec)
+
+    components = list(comp_map.values())
+    rng.shuffle(components)
+
+    # Target per-task quotas for val and test splits.
+    task_totals = Counter(rec["task_type"] for rec in selected)
+    val_target: dict[str, int] = {}
+    test_target: dict[str, int] = {}
+    for task, total in task_totals.items():
+        if total < 3:
+            val_target[task] = 0
+            test_target[task] = 0
             continue
-        n_val = max(1, int(round(n * cfg.val_ratio)))
-        n_test = max(1, int(round(n * cfg.test_ratio)))
-        if n_val + n_test >= n:
-            n_val = 1
-            n_test = 1
-        val_out.extend(selected[:n_val])
-        test_out.extend(selected[n_val : n_val + n_test])
-        train_out.extend(selected[n_val + n_test :])
+        nv = max(1, int(round(total * cfg.val_ratio)))
+        nt = max(1, int(round(total * cfg.test_ratio)))
+        if nv + nt >= total:
+            nv = 1
+            nt = 1
+        val_target[task] = nv
+        test_target[task] = nt
+
+    train_out: list[dict[str, str]] = []
+    val_out: list[dict[str, str]] = []
+    test_out: list[dict[str, str]] = []
+    val_counts: Counter[str] = Counter()
+    test_counts: Counter[str] = Counter()
+
+    # Keep oversized components (e.g. generic repeated short answers) solely in train.
+    max_eval_component = 20
+    for comp in components:
+        if len(comp) > max_eval_component:
+            train_out.extend(comp)
+            continue
+        dom_task = Counter(r["task_type"] for r in comp).most_common(1)[0][0]
+        can_val = val_counts[dom_task] + len(comp) <= val_target[dom_task]
+        can_test = test_counts[dom_task] + len(comp) <= test_target[dom_task]
+        if can_val and (not can_test or val_counts[dom_task] <= test_counts[dom_task]):
+            val_out.extend(comp)
+            for r in comp:
+                val_counts[r["task_type"]] += 1
+        elif can_test:
+            test_out.extend(comp)
+            for r in comp:
+                test_counts[r["task_type"]] += 1
+        else:
+            train_out.extend(comp)
 
     rng.shuffle(train_out)
     rng.shuffle(val_out)
     rng.shuffle(test_out)
 
-    # Defensive zero-prompt-overlap invariant across splits.
-    tr_h = {canonical_prompt_hash(r["instruction"], r["input"]) for r in train_out}
-    va_h = {canonical_prompt_hash(r["instruction"], r["input"]) for r in val_out}
-    te_h = {canonical_prompt_hash(r["instruction"], r["input"]) for r in test_out}
+    # Defensive zero-exact-overlap invariant across ALL exact views (full, input, output).
+    tr_h = {k for r in train_out for k in _record_exact_keys(r)}
+    va_h = {k for r in val_out for k in _record_exact_keys(r)}
+    te_h = {k for r in test_out for k in _record_exact_keys(r)}
     if (tr_h & va_h) or (tr_h & te_h) or (va_h & te_h):
         raise RuntimeError(
-            "Detected prompt overlap across SFT train/val/test splits. "
-            "Run clean_and_dedup_sft_records() before splitting."
+            "Detected exact text overlap across SFT train/val/test splits after grouping."
         )
 
     return train_out, val_out, test_out

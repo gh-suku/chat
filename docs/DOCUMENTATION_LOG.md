@@ -1198,3 +1198,35 @@
   - Owner to commit/push Day 18 (commands provided), run live Colab curation (`sft_prepare.py` -> `/content/drive/MyDrive/chatPixir/data/sft_v1`) + `check_split_overlap.py` gate, and paste manifest stats before starting **Phase 4 · Day 19** (`chat_format.py`, `sft_dataset.py` with assistant-only `-100` loss masking).
   - Remember to attribute `Qwen2.5-72B-Instruct` (`smol-rewrite`) and `Llama-3.1-70B-Instruct` / `"Built with Llama"` (`everyday-conversations-llama3.1-2k`) in the `v0.2-instruct` Hugging Face model card on Day 21.
 
+
+---
+
+### Entry #0041 — Fix Cross-Split Exact Leakage via Union-Find Grouping & Add `.bin` Overlap Support
+- **Date / Time:** 2027-01-01 17:21 (+05:30)
+- **Schedule Slot:** Phase 4 · Day 18 · Hour 3–4 (Bug Fix + Regression Test)
+- **Change Type:** `FIXED` / `ADDED`
+- **Previous Entry Ref:** `Fixes #0040`
+- **Files & Symbols Touched:**
+  - `src/pixir/training/sft_prepare.py` — `_DisjointSet`, `_record_exact_keys`, `balance_and_split_sft`
+  - `scripts/check_split_overlap.py` — `_extract_ngrams` (now returns `{digest: gram}`), `_load_bin_docs`, `load_doc_fingerprints`, `load_split_fingerprints`, `check_split_overlaps` (adds `sample_ngram_matches` & `extra_fingerprints`), `_build_arg_parser` / `main` (adds `--split-bin`, `--tokenizer-dir`, `--max-samples`)
+  - `tests/unit/test_sft_prepare.py` — added `test_component_grouped_split_prevents_coedit_cross_split_exact_leaks` and `test_overlap_checker_ngram_samples_and_bin_loader`
+- **What Was Added / Changed:**
+  - Replaced row-level splitting in `balance_and_split_sft` with union-find connected-component grouping across exact normalized `input`, `output`, and full-record hashes, routing oversized components (`> 20` rows, e.g., generic `"Yes."` replies) straight to `train`, and enforcing a post-split zero-exact-overlap assertion across all three views.
+  - Upgraded `scripts/check_split_overlap.py` to emit `sample_ngram_matches` (so shared 8-grams can be inspected directly) and support `--split-bin NAME=PATH --tokenizer-dir DIR` so pretraining `val.bin` can be audited directly when `val.jsonl` was not persisted via `--save-splits`.
+- **Why It Was Added / Changed:**
+  - First live Colab run of `check_split_overlap.py` on `data/sft_v1` (`15,013` train / `834` val / `834` test) caught **8 real exact cross-split overlaps** (`2` train↔val, `3` train↔test, `3` val↔test) where the same underlying sentence appeared in `grammarly/coedit` with different instructions (or `A.output == B.input`), plus `1,045` / `807` / `240` overlapping 8-grams needing sample inspection.
+  - Root cause: `clean_and_dedup_sft_records` deduplicated `(instruction, input)` pairs, and `balance_and_split_sft` split individual rows independently rather than grouping sentence families.
+  - Also, `Found pretraining val.jsonl: None` occurred because Stage 1 `prepare_pretrain_data.py` only writes `splits/val.jsonl` when `--save-splits` is passed; `--split-bin` closes that audit gap directly against `pretrain_fineweb_v1/val.bin`.
+- **How It Works:**
+  - `_DisjointSet` unions any two selected records sharing any key in `_record_exact_keys(rec)` (`canonical_record_hash`, non-empty `canonical_text_hash(input)`, non-empty `canonical_text_hash(output)`).
+  - Components are deterministically shuffled, components with `len > 20` go to `train`, and smaller components fill `val` / `test` quotas by dominant `task_type` before the remainder goes to `train`.
+  - `_load_bin_docs` reads `np.uint16`, splits on `tokenizer.eos_token_id`, and decodes document strings back for exact + n-gram hashing against `sft_{train,val,test}.jsonl`.
+  - Strict default `--max-ngram-overlaps 0` is intentionally **preserved** (not weakened).
+- **Tests Written & Verification:**
+  - Files: `tests/unit/test_sft_prepare.py` (`test_component_grouped_split_prevents_coedit_cross_split_exact_leaks`, `test_overlap_checker_ngram_samples_and_bin_loader`)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`246 passed in 10.95s`** (exit code `0`) — 244 existing + 2 new regression/feature tests.
+- **Follow-ups / Known Limitations:**
+  - Owner to commit & push the fix, re-run live Colab curation (`sft_prepare.py` -> `data/sft_v1`) + `check_split_overlap.py --split-bin pretrain_val=.../val.bin`, and share both `sft_manifest.json` summary and the `sample_ngram_matches` list so we verify whether the remaining 8-gram hits are benign boilerplate or multi-sentence near-duplicates before starting **Day 19**.
+
+

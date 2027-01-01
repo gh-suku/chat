@@ -24,7 +24,12 @@ from pixir.training.sft_prepare import (
     validate_sft_record,
     write_sft_splits,
 )
-from scripts.check_split_overlap import check_split_overlaps, main as overlap_main
+from scripts.check_split_overlap import (
+    _load_bin_docs,
+    check_split_overlaps,
+    load_doc_fingerprints,
+    main as overlap_main,
+)
 
 
 def _make_record(
@@ -436,3 +441,106 @@ def test_tokenizer_length_filter_branch_enforces_max_tokens() -> None:
     )
     assert [r["id"] for r in kept] == ["short"]
     assert stats["dropped_too_long"] == 1
+
+
+def test_component_grouped_split_prevents_coedit_cross_split_exact_leaks(tmp_path: Path) -> None:
+    """Regression test: rows sharing input, output, or A.output == B.input stay in one split."""
+    shared_inp = "i see that myself and still don't believe it!"
+    shared_mid = "I'm seeing it with my own eyes and I still don't believe it!"
+    rows: list[dict[str, str]] = [
+        # Same input with two different instructions (grammar vs paraphrase)
+        _make_record("fam-1", "grammar_correction", "Fix grammar.", shared_inp, "I see that myself and still do not believe it!"),
+        _make_record("fam-2", "rewriting", "Paraphrase this.", shared_inp, shared_mid),
+        # Cross-field chain: fam-2.output == fam-3.input
+        _make_record("fam-3", "sentence_restructuring", "Simplify this.", shared_mid, "I saw it myself and do not believe it."),
+    ]
+    # Add 25 unrelated records with generic "Yes." output -> oversized component goes to train.
+    for i in range(25):
+        rows.append(
+            _make_record(
+                f"yes-{i}",
+                "basic_qa",
+                f"Is unique statement number {i} true in this fixture?",
+                "",
+                "Yes.",
+            )
+        )
+    # Add 30 distinct normal rows so val/test both populate cleanly.
+    for i in range(30):
+        rows.append(
+            _make_record(
+                f"norm-{i}",
+                "grammar_correction",
+                "Fix the grammar.",
+                f"unique broken sentence identifier alpha {i} goes here",
+                f"Unique fixed sentence identifier alpha {i} goes here.",
+            )
+        )
+
+    cfg = SFTPrepareConfig(val_ratio=0.1, test_ratio=0.1, seed=7)
+    cleaned, _ = clean_and_dedup_sft_records(rows, cfg)
+    tr, va, te = balance_and_split_sft(cleaned, cfg)
+    assert tr and va and te
+
+    # All three family records must land in the exact same split.
+    locs = {
+        name: {r["id"] for r in split if r["id"].startswith("fam-")}
+        for name, split in (("train", tr), ("val", va), ("test", te))
+    }
+    assert any(ids == {"fam-1", "fam-2", "fam-3"} for ids in locs.values())
+
+    # Oversized "Yes." cluster stays entirely inside train.
+    assert sum(1 for r in tr if r["output"] == "Yes.") == 25
+    assert sum(1 for r in va if r["output"] == "Yes.") == 0
+    assert sum(1 for r in te if r["output"] == "Yes.") == 0
+
+    # End-to-end check_split_overlap reports zero exact overlaps on every pair.
+    p_tr = _write_jsonl(tmp_path / "tr.jsonl", tr)
+    p_va = _write_jsonl(tmp_path / "va.jsonl", va)
+    p_te = _write_jsonl(tmp_path / "te.jsonl", te)
+    report = check_split_overlaps({"train": p_tr, "val": p_va, "test": p_te}, ngram_size=8)
+    for pair in report["pairs"].values():
+        assert pair["exact_overlaps"] == 0
+
+
+def test_overlap_checker_ngram_samples_and_bin_loader(tmp_path: Path) -> None:
+    import numpy as np
+
+    from pixir.tokenizer.pixir_tokenizer import PIXIRTokenizer
+    from pixir.tokenizer.train_bpe import BPETrainConfig, save_tokenizer_artifacts, train_bpe_from_iterator
+
+    tok_dir = tmp_path / "tok"
+    corpus = ["Photosynthesis converts sunlight into chemical energy inside plant leaves."] * 5
+    bpe_cfg = BPETrainConfig(vocab_size=264, min_frequency=1)
+    backend = train_bpe_from_iterator(corpus, bpe_cfg)
+    save_tokenizer_artifacts(backend, bpe_cfg, tok_dir)
+    tok = PIXIRTokenizer.load(tok_dir)
+
+    doc1 = "Photosynthesis converts sunlight into chemical energy inside plant leaves."
+    doc2 = "Ocean currents distribute thermal energy around the entire planet."
+    ids = tok.encode(doc1, add_eos=True) + tok.encode(doc2, add_eos=True)
+    bin_path = tmp_path / "val.bin"
+    np.asarray(ids, dtype=np.uint16).tofile(bin_path)
+
+    decoded = _load_bin_docs(bin_path, tok_dir)
+    assert len(decoded) == 2
+    assert "Photosynthesis" in decoded[0]
+
+    extra = {"pre_val_bin": load_doc_fingerprints(decoded, label=str(bin_path), ngram_size=6)}
+    sft_path = _write_jsonl(
+        tmp_path / "sft.jsonl",
+        [
+            _make_record(
+                "n1",
+                "simple_explanation",
+                "Explain biology.",
+                "",
+                "In school we learn photosynthesis converts sunlight into chemical energy quickly.",
+            )
+        ],
+    )
+    report = check_split_overlaps({"sft": sft_path}, ngram_size=6, extra_fingerprints=extra)
+    pair = report["pairs"]["sft__vs__pre_val_bin"]
+    assert pair["passed"] is False
+    assert pair["ngram_overlaps"] >= 1
+    assert any("photosynthesis converts sunlight into chemical energy" in s for s in pair["sample_ngram_matches"])
