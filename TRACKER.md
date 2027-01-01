@@ -31,14 +31,14 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
-| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | In Progress | `10 / 20h` |
+| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | In Progress | `12 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`95 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`97 / 240h`** |
 
 ---
 
@@ -289,11 +289,11 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (push Day 19, optionally refresh `sft_v1` with `clarity` + `everyday-conversations` reservation, then kick off **Day 20** `train_sft.py` + `02_sft_colab.ipynb`!)
 
 ### Day 20 — Stage 2 SFT Training Run *(2027-01-20)*
-- [ ] **Hour 1:** Implement `src/pixir/training/train_sft.py` (loads `v0.1-base` checkpoint, lower LR, early stopping on SFT val loss, Drive checkpoints).
-- [ ] **Hour 2:** Build `notebooks/02_sft_colab.ipynb` and run Stage 2 fine-tuning on Colab GPU.
-- [ ] **Hour 3:** Compare side-by-side outputs (`v0.1-base` vs `v0.2-instruct`) on identical prompts: `"Fix the grammar: i has a apple"`, rewrite requests, drafting, simple QA.
-- [ ] **Hour 4:** Write & run `tests/unit/test_train_sft_step.py` (confirms only assistant-masked tokens contribute to loss, early stopping triggers on flat/rising val loss fixture, weights diverge cleanly from base).
-- [ ] **Hour 5:** Append `train_sft.py` & SFT observations to `docs/DOCUMENTATION_LOG.md`; record SFT loss/val metrics in `docs/BENCHMARKS_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/training/train_sft.py` (loads `v0.1-base` checkpoint, lower LR, early stopping on SFT val loss, Drive checkpoints). *(Done 2027-01-01: `SFTTrainConfig`, `EarlyStopper`, `sft_train_one_step`, `run_sft`, weights-only base init + full SFT resume.)*
+- [ ] **Hour 2:** Build `notebooks/02_sft_colab.ipynb` and run Stage 2 fine-tuning on Colab GPU. *(Notebook & `scripts/train_sft.py` built 2027-01-01; pending live Colab T4 run of `sft_v1`!)*
+- [ ] **Hour 3:** Compare side-by-side outputs (`v0.1-base` vs `v0.2-instruct`) on identical prompts: `"Fix the grammar: i has a apple"`, rewrite requests, drafting, simple QA. *(Wired into `scripts/train_sft.py --compare` / Cell 3 of `02_sft_colab.ipynb`; pending live output!)*
+- [x] **Hour 4:** Write & run `tests/unit/test_train_sft_step.py` (confirms only assistant-masked tokens contribute to loss, early stopping triggers on flat/rising val loss fixture, weights diverge cleanly from base). *(Done 2027-01-01: `255 passed in 13.61s` across full offline suite!)*
+- [ ] **Hour 5:** Append `train_sft.py` & SFT observations to `docs/DOCUMENTATION_LOG.md`; record SFT loss/val metrics in `docs/BENCHMARKS_LOG.md`; commit. *(Code logged in Entry `#0043`; closeout + `BENCHMARKS_LOG.md` row pending live Colab T4 run output!)*
 
 ### Day 21 — Stage 3 Evaluation Suite & `v0.2-instruct` Release *(2027-01-21)*
 - [ ] **Hour 1:** Implement `src/pixir/training/task_eval.py` computing val loss, perplexity, exact/normalized task accuracy (grammar fixtures), repetition rate (n-gram dup ratio), and unseen generalization probes.

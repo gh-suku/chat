@@ -1262,4 +1262,36 @@
   - Honest note: `message_drafting` remains naturally scarce inside `oasst2` root-only prompts (`15` in `sft_v1`); we will track per-task accuracy separately on Day 21 rather than mislabeling rewrites as drafting.
 
 
+---
+
+### Entry #0043 — Confirm 13-Gram Decontamination & Implement `train_sft.py`, `scripts/train_sft.py`, `02_sft_colab.ipynb` & Tests
+- **Date / Time:** 2027-01-01 17:35 (+05:30)
+- **Schedule Slot:** Phase 4 · Day 20 · Hours 1, 2 (prep), & 4
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0042`
+- **Files & Symbols Touched:**
+  - `src/pixir/training/train_sft.py` — `SFTTrainConfig`, `EarlyStopper`, `sft_train_one_step`, `run_sft`
+  - `scripts/train_sft.py` — `DEFAULT_COMPARE_PROMPTS`, `_sample_chat_reply`, `compare_base_and_sft`, `main`
+  - `notebooks/02_sft_colab.ipynb` — 4-cell Colab T4 notebook (`setup`, `verify assets`, `train_sft.py --compare` live-streaming)
+  - `tests/unit/test_train_sft_step.py` — 4 unit tests covering assistant-only loss/grad contribution & all-masked error, `EarlyStopper` trigger & state round-trip, fresh base-weight init + divergence + early stopping in `run_sft`, and `02_sft_colab.ipynb` schema/AST validity
+  - `TRACKER.md` — ticked Day 20 Hours 1 & 4 (`Phase 4`: `12 / 20h`, `TOTAL`: `97 / 240h`)
+- **What Was Added / Changed:**
+  - Recorded refreshed `data/sft_v1` manifest & 13-gram decontamination results: `unmapped_coedit_tasks: {}`, `15,013` train / `834` val / `834` test, **`exact=0` and `13gram=0` across all 3 `sft_*__vs__pretrain_val` pairs**; SFT↔SFT had `exact=0` and only synthetic `smol-rewrite` email opener clichés (`179` / `184` / `15` 13-grams). Noted why `everyday-conversations-llama3.1-2k` kept only `2` rows in single-turn `sft_train`: most first turns are identical short greetings (`"Hi"`, `"Hey"`, `"Hello"`) filtered by `min_instruction_chars=4` / `dropped_dup_prompt`.
+  - Implemented Stage 2 SFT loop (`lr=1e-4`, `min_lr=1e-5`, `weight_decay=0.01`, `epochs=3`, `early_stopping_patience=4`, `min_delta=1e-4`, AMP `fp16`/`bf16`, atomic Drive checkpoints with `EarlyStopper` state persistence).
+  - Implemented `scripts/train_sft.py` with `--compare` side-by-side generation comparing `v0.1-base` vs `sft_v1/best.pt` on 5 identical prompts/seeds, plus `notebooks/02_sft_colab.ipynb` streaming logs live.
+- **Why It Was Added / Changed:**
+  - Complete Stage 2 SFT training infrastructure so fine-tuning starts cleanly from `v0.1-base` **model weights only** (fresh AdamW + lower LR + step 0, not Stage 1 optimizer state), prevents overfitting via early stopping, and produces honest side-by-side base-vs-instruct evidence.
+- **How It Works:**
+  - `run_sft` rejects passing both `base_checkpoint` and `resume_from`. On fresh start, calls `load_checkpoint(..., optimizer=None, scheduler=None, restore_rng=False)`. On resume, restores SFT optimizer/scheduler/RNG + `early_stopper` state.
+  - `sft_train_one_step` passes `ignore_index=-100` explicitly, tracks both `assistant_tokens` (`(y != -100).sum()`) and `total_tokens`, skips empty microbatches, and raises `RuntimeError` if an entire step has zero unmasked tokens.
+  - `EarlyStopper.update(val_loss)` saves `best.pt` only when `val_loss < best_loss - min_delta`, and stops training + saves `latest.pt` once `bad_evals >= patience`.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_train_sft_step.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`255 passed in 13.61s`** (exit code `0`) — 251 existing + 4 new Day 20 tests.
+- **Follow-ups / Known Limitations:**
+  - Owner to push Day 20 and run `notebooks/02_sft_colab.ipynb` (or the inline Colab snippet provided) on Tesla T4 (~3 min), then paste the final JSON summary + side-by-side `comparison` outputs so we log Stage 2 SFT metrics in `docs/BENCHMARKS_LOG.md`, close Day 20 (`15 / 20h`), and start **Day 21** (`task_eval.py`, failure-mode catalog, & HF `v0.2-instruct` release!).
+
+
+
 
