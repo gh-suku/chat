@@ -30,7 +30,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
-| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `18 / 30h` |
+| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `21 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`73 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`76 / 240h`** |
 
 ---
 
@@ -227,15 +227,20 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ### Day 15 — Validation, Sample Generation & Colab Dry Run *(2027-01-15)*
 - [x] **Hour 1:** Implement `src/pixir/training/eval.py` (no-grad validation loss & perplexity `exp(val_loss)` across fixed val batches, plus periodic greedy text sample logger). *(Done 2027-01-01.)*
 - [x] **Hour 2:** Build `notebooks/01_pretrain_colab.ipynb` integrating Drive mount, data pull, config load, smoke run (100 steps), and auto-resume logic. *(Done 2027-01-01 + `scripts/pretrain.py` CLI.)*
-- [ ] **Hour 3:** Run **Colab disconnect/resume drill**: run 50 steps, save checkpoint to Drive, restart runtime, resume to step 100, confirm smooth continuous loss curve. *(Ready for owner Colab T4 run — Cells 1–4 only!)*
+- [x] **Hour 3:** Run **Colab disconnect/resume drill**: run 50 steps, save checkpoint to Drive, restart runtime, resume to step 100, confirm smooth continuous loss curve. *(Done 2027-01-01 on T4: `step=50 loss=7.0063 val_loss=6.9752 ppl=1069.73` -> restart -> `step=51 loss=6.9382` -> `step=100 loss=6.7006 val_loss=6.7075 ppl=818.52`, `~63k tok/s`!)*
 - [x] **Hour 4:** Write & run `tests/unit/test_eval.py` (perplexity calculation accuracy, eval mode restores train mode & doesn't mutate weights, sample logger handles empty prompt). *(Done 2027-01-01: `233 passed in 9.49s` across `tests/unit`.)*
-- [ ] **Hour 5:** Append `eval.py` & `01_pretrain_colab.ipynb` entries to `docs/DOCUMENTATION_LOG.md`; log dry-run metrics in `docs/BENCHMARKS_LOG.md`; commit.
+- [x] **Hour 5:** Append `eval.py` & `01_pretrain_colab.ipynb` entries to `docs/DOCUMENTATION_LOG.md`; log dry-run metrics in `docs/BENCHMARKS_LOG.md`; commit. *(Done 2027-01-01: logged in `BENCHMARKS_LOG.md` & Entry `#0035`.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 15 block; Phase 3 `20 / 30h`)
+  - **Tests run & result:** `pytest -m "not live" -q -> 234 passed in 10.80s` (incl. Day 16 smoke test!)
+  - **Doc log entry ID(s):** `#0034`, `#0035`
+  - **Blockers / carry-over for tomorrow:** `None`
 
 ### Day 16 — Full Stage 1 Pretraining Run & Diagnostics *(2027-01-16)*
 - [ ] **Hour 1:** Launch Stage 1 pretraining on Colab GPU with saved config & fixed seed; record start time, hardware GPU type, batch size, effective tokens/step.
 - [ ] **Hour 2:** Monitor loss curve, gradient norms, LR schedule, and tokens/sec; verify no NaN spikes or throughput bottlenecks; verify periodic Drive checkpoints.
 - [ ] **Hour 3:** Inspect intermediate generated samples ("The sun rises in the…", basic English sentences); note fluency evolution over steps.
-- [ ] **Hour 4:** Write/run `tests/integration/test_train_smoke.py` locally on CPU tiny fixture verifying end-to-end `clean -> pack -> train 5 steps -> eval -> checkpoint -> resume` works identically.
+- [x] **Hour 4:** Write/run `tests/integration/test_train_smoke.py` locally on CPU tiny fixture verifying end-to-end `clean -> pack -> train 5 steps -> eval -> checkpoint -> resume` works identically. *(Done 2027-01-01: `234 passed in 10.80s`.)*
 - [ ] **Hour 5:** Append Stage 1 training log & checkpoint locations to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit.
 
 ### Day 17 — Stage 1 Eval, Hugging Face Export & **Milestone 1** *(2027-01-17)*

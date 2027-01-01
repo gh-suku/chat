@@ -1013,3 +1013,32 @@
   - Result: **`233 passed in 9.49s`** (exit code `0`).
 - **Follow-ups / Known Limitations:**
   - Owner to push Day 15 and run the **50 → restart → 100** Colab T4 disconnect/resume drill (Cells 1–4 of `01_pretrain_colab.ipynb`). Once verified, log dry-run metrics in `docs/BENCHMARKS_LOG.md`, close Day 15 (`20 / 30h`), and launch **Day 16 full Stage 1 training (`4,575` steps ≈ 75M tokens, Cell 5!)**.
+
+
+---
+
+### Entry #0035 — Close Day 15 Colab Resume Drill, Upgrade Live Streaming & Add `test_train_smoke.py`
+- **Date / Time:** 2027-01-01 16:30 (+05:30)
+- **Schedule Slot:** Phase 3 · Day 15 · Hours 3 & 5 + Day 16 · Hour 4
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0034`
+- **Files & Symbols Touched:**
+  - `notebooks/01_pretrain_colab.ipynb` — upgraded Cell 5 (`pretrain-05-full-stage1`) to stream child `stdout`/`stderr` live via `subprocess.Popen`
+  - `tests/integration/test_train_smoke.py` — offline end-to-end smoke test (`clean -> pack -> train 3 steps -> eval -> checkpoint -> resume to 5 -> greedy sample`)
+  - `docs/BENCHMARKS_LOG.md` — appended `pretrain-dryrun-01` row (`val_loss=6.7075`, `ppl=818.52`, `~63k tok/s`)
+  - `TRACKER.md` — closed Day 15 Hours 3 & 5 and ticked Day 16 Hour 4 (`Phase 3`: `21 / 30h`, `TOTAL`: `76 / 240h`)
+- **What Was Added / Changed:**
+  - Verified the live Colab T4 disconnect/resume drill (`dryrun_v1.log`): `step=50` (`loss=7.0063`, `val_loss=6.9752`, `ppl=1069.73`) → restart → `step=51` (`loss=6.9382`, `lr=4.33e-4`, `tokens_seen=835,584`) → `step=100` (`loss=6.7006`, `val_loss=6.7075`, `ppl=818.52`, `~63k tok/s`). Idempotent re-run at step 100 exited cleanly.
+  - Upgraded Cell 5 of `01_pretrain_colab.ipynb` so the full 4,575-step run streams logs live inline in Colab.
+  - Added offline integration smoke test verifying the full Stage 1 pipeline end to end.
+- **Why It Was Added / Changed:**
+  - Prove crash-safe Drive recovery works end to end on real Colab T4 before launching the ~20-minute full Stage 1 pretraining run (`4,575` steps ≈ `74.96M` tokens).
+- **How It Works:**
+  - At `~62–63k tok/s` on Tesla T4 (`amp=fp16`, `B=16`, `grad_accum=2`, effective `16,384` toks/step), `4,575` steps (`~74.96M` tokens / 1 full epoch) takes roughly `~20 minutes`.
+  - Checkpoints save atomically every `250` steps (`~65s`) to `/content/drive/MyDrive/chatPixir/checkpoints/pretrain_v1/`.
+- **Tests Written & Verification:**
+  - File: `tests/integration/test_train_smoke.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`234 passed in 10.80s`** (exit code `0`).
+- **Follow-ups / Known Limitations:**
+  - Push Day 15/16 prep, run **Cell 5** of `01_pretrain_colab.ipynb` on Colab T4 (~20 min), then share the final `pretrain_v1.log` milestones + generated samples so we build **Day 17 (`export_hf.py` → Hugging Face `Sudhanshuu/pixir-4180k` `v0.1-base` → Milestone 1!)**!

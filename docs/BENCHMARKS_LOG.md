@@ -26,6 +26,7 @@
 | Run ID | Date | Stage | Commit SHA | Hardware | Dataset / Split | Steps / Tokens | Train Loss | Val Loss | Perplexity | Task Acc | Repetition Rate | Notes / Doc Entry |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
 | *(Phase 3)* | — | Pretrain | — | Colab GPU | — | — | — | — | — | — | — | First entry expected Day 15–17 |
+| `pretrain-dryrun-01` | 2027-01-01 | Pretrain (drill) | `HEAD` (Day 15) | Colab Tesla T4 (`fp16`) | `pretrain_fineweb_v1` | `100` steps / `1.64M` toks | `9.0426 → 6.7006` | `6.7075` | `818.52` | — | — | Smooth `50→51` resume after restart; `~63k tok/s` (`#0035`) |
 
 ---
 
