@@ -31,14 +31,14 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
-| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
+| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | In Progress | `5 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`85 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`90 / 240h`** |
 
 ---
 
@@ -265,11 +265,16 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 4 — Instruction Fine-Tuning & Evaluation (Days 18–21 · 20 Hours)
 
 ### Day 18 — Separate Instruction Dataset Curation *(2027-01-18)*
-- [ ] **Hour 1:** Define task schema covering grammar correction, sentence restructuring, message drafting, rewriting, simple explanations, and basic QA; register licenses in `docs/DATA_AND_CRAWLER_POLICY.md`.
-- [ ] **Hour 2:** Build `src/pixir/training/sft_prepare.py` to normalize examples into clean JSONL (`instruction`, `input`, `output`, `task_type`) — strictly separate from pretraining!
-- [ ] **Hour 3:** Implement automated leakage checker (`scripts/check_split_overlap.py`) scanning exact & normalized n-gram overlap between pretraining val/eval, SFT train, and SFT held-out test set.
-- [ ] **Hour 4:** Write & run `tests/unit/test_sft_prepare.py` (schema validation, empty example rejection, overlap checker catches planted duplicate and passes clean splits).
-- [ ] **Hour 5:** Append `sft_prepare.py` & `check_split_overlap.py` to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Define task schema covering grammar correction, sentence restructuring, message drafting, rewriting, simple explanations, and basic QA; register licenses in `docs/DATA_AND_CRAWLER_POLICY.md`. *(Done 2027-01-01: **Option A locked** — `grammarly/coedit`, `OpenAssistant/oasst2`, `HuggingFaceTB/smoltalk:smol-rewrite`, `HuggingFaceTB/everyday-conversations-llama3.1-2k`, all `apache-2.0`; live Colab probe verified splits & token lengths.)*
+- [x] **Hour 2:** Build `src/pixir/training/sft_prepare.py` to normalize examples into clean JSONL (`instruction`, `input`, `output`, `task_type`) — strictly separate from pretraining! *(Done 2027-01-01: full Option A parser, CoEdIT colon split, root-only `oasst2`, `train_sft` split, <=480-tok cap, dedup, balanced stratified 90/5/5 writer + CLI.)*
+- [x] **Hour 3:** Implement automated leakage checker (`scripts/check_split_overlap.py`) scanning exact & normalized n-gram overlap between pretraining val/eval, SFT train, and SFT held-out test set. *(Done 2027-01-01: deterministic `blake2b` exact + n-gram checker with boilerplate-instruction guard & JSON exit-code CLI.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_sft_prepare.py` (schema validation, empty example rejection, overlap checker catches planted duplicate and passes clean splits). *(Done 2027-01-01: `244 passed in 10.93s` across full offline suite, incl. `8` tests in `test_sft_prepare.py`.)*
+- [x] **Hour 5:** Append `sft_prepare.py` & `check_split_overlap.py` to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0040`; commit commands provided to owner; live Colab curation run ready to execute!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 18 block; Phase 4 `5 / 20h`)
+  - **Tests run & result:** `pytest -m "not live" -q -> 244 passed in 10.93s`
+  - **Doc log entry ID(s):** `#0039`, `#0040`
+  - **Blockers / carry-over for tomorrow:** `None` (push Day 18, run live Colab curation + overlap check into `/content/drive/MyDrive/chatPixir/data/sft_v1`, then start **Day 19**: `chat_format.py` & `sft_dataset.py`!)
 
 ### Day 19 — Chat Template & Assistant-Only Loss Masking *(2027-01-19)*
 - [ ] **Hour 1:** Design compact chat/instruction format tailored to 512-token context & 8,192 vocab (`<BOS>User: ...\nAssistant: ...<EOS>`).

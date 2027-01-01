@@ -1132,3 +1132,69 @@
 - **Follow-ups / Known Limitations:**
   - Commit closeout edits, create and push Git tag `v0.1-base`.
   - Next: **Phase 4 — Instruction Fine-Tuning & Evaluation (Days 18–21 · 20h → `v0.2-instruct`)** starting at **Day 18**: curate strictly separate licensed instruction dataset, implement `sft_prepare.py` & `scripts/check_split_overlap.py`.
+
+
+---
+
+### Entry #0039 — Draft Phase 4 SFT Task Schema & Verify Open Instruction Dataset Licenses
+- **Date / Time:** 2027-01-01 17:08 (+05:30)
+- **Schedule Slot:** Phase 4 · Day 18 · Hour 1
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0038`
+- **Files & Symbols Touched:**
+  - `docs/DATA_AND_CRAWLER_POLICY.md` — updated Section 1 SFT/Eval rows (still pending owner lock) and added Section 1b (`Phase 4 SFT Task Schema & Candidate Datasets`)
+  - `TRACKER.md` — Progress Dashboard (`Phase 4`: `In Progress`, `0 / 20h`), Day 18 Hour 1 status note (kept unticked until owner locks dataset mix)
+- **What Was Added / Changed:**
+  - Defined the flat canonical JSONL schema for Stage 2 SFT (`id`, `source`, `source_license`, `task_type`, `instruction`, `input`, `output`) covering all 6 target narrow tasks: `grammar_correction`, `sentence_restructuring`, `rewriting`, `message_drafting`, `simple_explanation`, and `basic_qa`.
+  - Audited and documented verified Hugging Face dataset licenses across candidate open SFT datasets (`grammarly/coedit`, `OpenAssistant/oasst2`, `OpenAssistant/oasst1`, `HuggingFaceTB/smoltalk` synthetic subsets `smol-rewrite`/`smol-summarize`, `HuggingFaceTB/everyday-conversations-llama3.1-2k`, `HuggingFaceTB/smol-smoltalk` caveat, `HuggingFaceH4/ultrachat_200k`, `nvidia/HelpSteer2`, `allenai/qasc`, `databricks/databricks-dolly-15k`).
+  - Documented excluded/flagged datasets (`tatsu-lab/alpaca`, `yahma/alpaca-cleaned` provenance caveat, `HuggingFaceH4/no_robots`, `allenai/sciq`, `allenai/tulu-3-sft-mixture`, `mandarjoshi/trivia_qa`, and ShareAlike QA sets `squad`/`ai2_arc`/`nq_open`).
+- **Why It Was Added / Changed:**
+  - Enforce Rule 5 (strict dataset separation & license governance prior to training) and honor the owner's requirement to verify open SFT dataset licenses and present clear options before locking Stage 2 data.
+- **How It Works:**
+  - No datasets are marked `Approved` yet; Section 1b explicitly stages verified candidates with exact license tags, provenance notes (synthetic generator vs human-written), and ShareAlike/NC warnings.
+  - All candidate mixes target concise examples fitting `PIXIR-4180K`'s `512`-token context window (formatted later in Day 19 as `<BOS>User: ...\nAssistant: ...<EOS>`).
+  - Pretraining data (`fineweb-edu` `sample-10BT`) remains strictly separated; automated exact + normalized n-gram overlap checking lands in Day 18 · Hour 3 (`scripts/check_split_overlap.py`).
+- **Tests Written & Verification:**
+  - `N/A — docs/schema design & license verification only` (no Python source files added or modified yet; Rule 2 mandatory unit tests for Day 18 code begin with `tests/unit/test_sft_prepare.py` in Hour 4).
+  - License facts checked live against Hugging Face dataset cards via web search on `2027-01-01`.
+- **Follow-ups / Known Limitations:**
+  - Awaiting owner selection among candidate SFT dataset mixes (plus optional Colab live-inspection cell confirming exact `grammarly/coedit` `task` labels, `smol-rewrite` columns, `oasst2` English filter counts, and token-length distributions under `tokenizer_v1`).
+  - Once locked: register approved datasets in `docs/DATA_AND_CRAWLER_POLICY.md` §1, tick Day 18 · Hour 1, and implement `src/pixir/training/sft_prepare.py` (Hour 2), `scripts/check_split_overlap.py` (Hour 3), and `tests/unit/test_sft_prepare.py` (Hour 4).
+
+
+---
+
+### Entry #0040 — Lock Option A SFT Mix & Implement `sft_prepare.py`, `check_split_overlap.py` & Unit Tests
+- **Date / Time:** 2027-01-01 17:15 (+05:30)
+- **Schedule Slot:** Phase 4 · Day 18 · Hours 1–5
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0039`
+- **Files & Symbols Touched:**
+  - `docs/DATA_AND_CRAWLER_POLICY.md` — registered **Option A** as `Approved (2027-01-01)` in Section 1 and recorded live Colab probe findings in Section 1b
+  - `src/pixir/training/sft_prepare.py` — `ALLOWED_TASK_TYPES`, `REQUIRED_RECORD_KEYS`, `COEDIT_TASK_MAP`, `DEFAULT_PER_TASK_CAPS`, `SFTPrepareConfig`, `canonical_text_hash`, `canonical_prompt_hash`, `canonical_record_hash`, `format_record_for_length_check`, `classify_prompt_task`, `split_coedit_src`, `validate_sft_record`, `parse_coedit_rows`, `parse_oasst2_rows`, `parse_smol_rewrite_rows`, `parse_everyday_conversations_rows`, `clean_and_dedup_sft_records`, `balance_and_split_sft`, `write_jsonl_records`, `write_sft_splits`, `load_blocked_text_hashes`, `load_option_a_records`, `main`
+  - `scripts/check_split_overlap.py` — `load_split_fingerprints`, `check_split_overlaps`, `main`
+  - `tests/unit/test_sft_prepare.py` — 8 unit tests covering schema validation, config bounds, CoEdIT split/mapping, `oasst2` filtering, `smol-rewrite` + `everyday-conversations` `train_sft` loader contracts, dedup/blocked-hash scrub/stratified split/manifest, exact+n-gram overlap detection with boilerplate-instruction guard, and tokenizer length-filter branch
+  - `TRACKER.md` — closed Day 18 Hours 1–5 (`Phase 4`: `5 / 20h`, `TOTAL`: `90 / 240h`)
+- **What Was Added / Changed:**
+  - Locked owner-approved **Option A** (`apache-2.0` across all 4 sources): `grammarly/coedit` (`train`), `OpenAssistant/oasst2` (`train`), `HuggingFaceTB/smoltalk:smol-rewrite` (`train`, streamed), and `HuggingFaceTB/everyday-conversations-llama3.1-2k` (`train_sft`).
+  - Implemented deterministic SFT curation, normalization, token-length filtering (`<= 480` formatted tokens), pretrain-val hash scrubbing, exact + prompt deduplication, balanced per-task caps (`grammar_correction=5000`, `sentence_restructuring=3500`, `rewriting=4500`, `message_drafting=2500`, `simple_explanation=2500`, `basic_qa=2500`), stratified `90/5/5` split, and atomic SHA-256 manifest export.
+  - Implemented `scripts/check_split_overlap.py` using process-deterministic 64-bit `blake2b` digests for exact and normalized word n-gram overlap checks across arbitrary named JSONL splits.
+- **Why It Was Added / Changed:**
+  - Satisfy Phase 4 · Day 18 deliverables while acting on live Colab probe discoveries:
+    1. `grammarly/coedit` is sorted by `task` (first 5,000 rows were all `'gec'`), so `sft_prepare.py` scans the full `train` split.
+    2. `smol-rewrite` token lengths hit `p50=359 / p90=627 / max=999` under `tokenizer_v1`, so strict `<= 480`-token filtering protects the `512`-token context window.
+    3. `everyday-conversations-llama3.1-2k` exposes `train_sft` (`2,260`) / `test_sft` (`119`) rather than `train`; `sft_prepare.py` reads `train_sft` only.
+    4. `oasst2` uses `root_only=True` so single-turn replies never depend on missing prior context.
+- **How It Works:**
+  - `split_coedit_src` splits `"<instruction>: <text>"` on the first `": "` when prefix length `<= 120` chars.
+  - `parse_smol_rewrite_rows` strips `"You're an AI assistant for text re-writing."` boilerplate from `system` content before storing `instruction`.
+  - `clean_and_dedup_sft_records` rejects malformed/empty/too-long rows, scrubs hashes loaded from `--pretrain-val`, deduplicates both full `(instruction, input, output)` and `(instruction, input)` prompt hashes, and drops `> max_tokens` using `PIXIRTokenizer` (+4 token chat/BOS/EOS margin) or `max_chars_fallback`.
+  - `check_split_overlap.py` checks exact hashes on full records + `input`/`output`, and excludes boilerplate `instruction` from n-gram checks when `input` is present (preventing false positives on shared CoEdIT headers while catching copied inputs/outputs). Exits `0` if clean, `1` on leakage.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_sft_prepare.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`244 passed in 10.93s`** (exit code `0`) — 236 existing + 8 new Day 18 tests.
+- **Follow-ups / Known Limitations:**
+  - Owner to commit/push Day 18 (commands provided), run live Colab curation (`sft_prepare.py` -> `/content/drive/MyDrive/chatPixir/data/sft_v1`) + `check_split_overlap.py` gate, and paste manifest stats before starting **Phase 4 · Day 19** (`chat_format.py`, `sft_dataset.py` with assistant-only `-100` loss masking).
+  - Remember to attribute `Qwen2.5-72B-Instruct` (`smol-rewrite`) and `Llama-3.1-70B-Instruct` / `"Built with Llama"` (`everyday-conversations-llama3.1-2k`) in the `v0.2-instruct` Hugging Face model card on Day 21.
+
