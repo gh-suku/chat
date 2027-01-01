@@ -512,3 +512,36 @@
   - Result: **`108 passed in 5.23s`** (exit code `0`) — 45 `test_config.py` + 38 `test_utils.py` + 25 `test_tokenizer_train.py`
 - **Follow-ups / Known Limitations:**
   - Push Day 3 to `origin/main`, run the 50 MiB `fineweb-edu` Byte-level BPE training CLI on Google Colab saving to `/content/drive/MyDrive/chatPixir/artifacts/tokenizer_v1`, then record the training summary & SHA-256 manifest in **Phase 1 · Day 3 · Hour 5**.
+
+
+---
+
+### Entry #0018 — Close Phase 1 · Day 3 · Hour 5 & Record Trained `tokenizer_v1` Artifact Manifest
+- **Date / Time:** 2027-01-01 15:32 (+05:30)
+- **Schedule Slot:** Phase 1 · Day 03 · Hour 5
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0013, #0014, #0015, #0016, #0017`
+- **Files & Symbols Touched:**
+  - `TRACKER.md` — Progress Dashboard (`Phase 1`: `5 / 15h`, `TOTAL`: `15 / 240h`), Day 3 Hour 5 checkbox, Day 3 End-of-Day Sign-Off Note
+  - *(Google Drive artifact, not in Git)* `/content/drive/MyDrive/chatPixir/artifacts/tokenizer_v1/{tokenizer.json,tokenizer_config.json}`
+  - *(Google Drive cached corpus, not in Git)* `/content/drive/MyDrive/chatPixir/data/raw/tokenizer_fineweb_edu_50mb.jsonl`
+- **What Was Added / Changed:**
+  - Marked **Phase 1 · Day 3** complete (`5 / 5h`).
+  - Recorded the exact reproducible manifest for PIXIR's first trained 8,192-vocab Byte-level BPE tokenizer (`tokenizer_v1`), trained on Google Colab from commit `09c516b` (`tokenizers 0.23.3`).
+- **Why It Was Added / Changed:**
+  - Preserve full provenance (dataset, license, byte cap, doc count, SHA-256 hash) for `tokenizer_v1` per Rule 1, Rule 5, and Rule 8 before building the `PIXIRTokenizer` wrapper in Day 4 and running efficiency analysis in Day 5.
+- **How It Works:**
+  - Verified live Colab training output:
+    - Dataset: `HuggingFaceFW/fineweb-edu` (`sample-10BT`, `train`, `ODC-By v1.0`)
+    - Cached slice: `11,070` docs, `52,397,285` text bytes (`max_bytes=52428800`)
+    - SHA-256: `8da3b6d8acd50fbc9102cc39386d4a2bcaae4be7da28a66f2ab3f6d361ecf315`
+    - Elapsed time: `53s` (`09:59:07Z` → `10:00:00Z`; 30s stream/cache + 23s BPE training)
+    - Result: `vocab_size = 8,192`, `special_token_ids = {'<PAD>': 0, '<BOS>': 1, '<EOS>': 2, '<UNK>': 3}`
+    - Lossless round-trip checks passed: `'Hello world! Fix the grammar: i has a apple.'` (`17` tokens) and `'Explain gravity simply in two sentences.\n\nKeep it clear! 👩\u200d💻'` (`28` tokens).
+  - Note for Day 5 review: sample splits showed `'Hello'` → `['H', 'ell', 'o']`, `'Fix'` → `['ĠF', 'ix']`, `'grammar'` → `['Ġgram', 'mar']` — expected on a compact 50 MiB formal-web sample; Day 5 `analyze_tokens.py` will quantify fertility & chars/token across chat/grammar/QA probes.
+- **Tests Written & Verification:**
+  - Local: `.\.venv\Scripts\python.exe -m pytest tests/unit -q` → `108 passed in 5.23s` (Entry `#0017`).
+  - Colab (`09c516b`): `python3 -m pytest tests/unit -q` → `returncode=0`.
+- **Follow-ups / Known Limitations:**
+  - Commit & push Day 3 Hour 5 closeout edits (`TRACKER.md` + `docs/DOCUMENTATION_LOG.md`).
+  - Next: **Phase 1 · Day 4 · Hour 1** — design and implement `src/pixir/tokenizer/pixir_tokenizer.py` (`PIXIRTokenizer` wrapper class).

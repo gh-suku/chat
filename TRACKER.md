@@ -28,7 +28,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | Phase | Name | Days | Hours | Milestone | Status | Completed |
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
-| **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | In Progress | `4 / 15h` |
+| **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | In Progress | `5 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`14 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`15 / 240h`** |
 
 ---
 
@@ -77,7 +77,12 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 - [x] **Hour 2:** Implement `src/pixir/tokenizer/normalize.py` (UTF-8 NFC/NFKC choice, whitespace cleanup, control-char stripping) and corpus loader. *(Done 2027-01-01: `normalize.py` + `corpus.py` implemented; pending Day 3 Hour 4 `tests/unit/test_tokenizer_train.py` per Rule 2.)*
 - [x] **Hour 3:** Implement `src/pixir/tokenizer/train_bpe.py` using Hugging Face `tokenizers` (`vocab_size=8192`, special tokens `<BOS>`, `<EOS>`, `<PAD>`, `<UNK>`). Train initial tokenizer artifact locally/Colab. *(Code done 2027-01-01; pinned `tokenizers>=0.20,<1.0.0` (`0.23.3`) because `1.0.1` removed `trainers`. Pending Day 3 Hour 4 tests + owner Colab training run into `chatPixir` Drive.)*
 - [x] **Hour 4:** Write & run `tests/unit/test_tokenizer_train.py` (vocab size == `8192`, unique special IDs, deterministic training on fixture corpus, normalization idempotency). *(Done 2027-01-01: `108 passed in 5.23s` across full `tests/unit` suite, incl. exact `8192` vocab + `tokenizers<1.0.0` regression test.)*
-- [ ] **Hour 5:** Append `normalize.py` & `train_bpe.py` entries to `docs/DOCUMENTATION_LOG.md`; update tracker; commit.
+- [x] **Hour 5:** Append `normalize.py` & `train_bpe.py` entries to `docs/DOCUMENTATION_LOG.md`; update tracker; commit. *(Done 2027-01-01: logged as `#0013`–`#0018`; live Colab `tokenizer_v1` trained in 53s — exact `vocab_size=8192`, `11,070` docs, `52,397,285` text bytes, SHA-256 `8da3b6d8acd50fbc9102cc39386d4a2bcaae4be7da28a66f2ab3f6d361ecf315` saved on `chatPixir` Drive.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 3 block; Phase 1 `5 / 15h`)
+  - **Tests run & result:** local `pytest tests/unit -q -> 108 passed in 5.23s`; Colab `pytest tests/unit -q -> returncode=0`
+  - **Doc log entry ID(s):** `#0013`, `#0014`, `#0015`, `#0016`, `#0017`, `#0018`
+  - **Blockers / carry-over for tomorrow:** `None` (commit/push Hour 5 closeout edits to `TRACKER.md` & `docs/DOCUMENTATION_LOG.md`; inspect `Hello`/`grammar` subword splits during Day 5 `analyze_tokens.py`)
 
 ### Day 4 — `PIXIRTokenizer` Wrapper Class *(2027-01-04)*
 - [ ] **Hour 1:** Design clean API for `src/pixir/tokenizer/pixir_tokenizer.py` (`encode`, `decode`, `encode_batch`, `save`, `load`, properties for special token IDs).
