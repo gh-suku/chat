@@ -40,3 +40,17 @@
 | Exp ID | Date | Hypothesis | Change vs Baseline | Speed Delta | Memory Delta | Quality / PPL Delta | Keep? | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | *(Phase 9)* | — | SDPA vs Manual | — | — | — | — | — | Expected Day 42 |
+
+
+---
+
+## 5. Tokenizer Efficiency & Fertility Benchmarks (Append Only)
+
+| Tok ID | Date | Commit SHA | Hardware | Vocab | Corpus & SHA-256 (prefix) | Category | Samples | Tokens | Words | Chars/Tok | Toks/Word | UNK Rate | Round-Trip | Status / Doc Entry |
+| :--- | :--- | :--- | :--- | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :--- |
+| `tokenizer_v1` | 2027-01-01 | `803fddb` (model `09c516b`) | Colab | 8,192 | `fineweb-edu` 50 MiB (`8da3b6d8acd50fbc`) | `grammar` | 4 | 55 | 36 | `3.58` | `1.53` | `0.00%` | OK | Frozen v1 (`#0021`) |
+| `tokenizer_v1` | 2027-01-01 | `803fddb` (model `09c516b`) | Colab | 8,192 | `fineweb-edu` 50 MiB (`8da3b6d8acd50fbc`) | `chat` | 4 | 48 | 35 | `3.79` | `1.37` | `0.00%` | OK | Frozen v1 (`#0021`) |
+| `tokenizer_v1` | 2027-01-01 | `803fddb` (model `09c516b`) | Colab | 8,192 | `fineweb-edu` 50 MiB (`8da3b6d8acd50fbc`) | `qa` | 4 | 39 | 31 | `4.90` | `1.26` | `0.00%` | OK | Frozen v1 (`#0021`) |
+| `tokenizer_v1` | 2027-01-01 | `803fddb` (model `09c516b`) | Colab | 8,192 | `fineweb-edu` 50 MiB (`8da3b6d8acd50fbc`) | `unicode_edge` | 3 | 98 | 30 | `1.53` | `3.27` | `0.00%` | OK | Frozen v1 (`#0021`) |
+| `tokenizer_v1` | 2027-01-01 | `803fddb` (model `09c516b`) | Colab | 8,192 | `fineweb-edu` 50 MiB (`8da3b6d8acd50fbc`, offset 10500) | `corpus_sample` | 100 | 98,578 | 63,090 | `3.88` | `1.56` | `0.00%` | OK | Frozen v1 (`#0021`) |
+| `tokenizer_v1` | 2027-01-01 | `803fddb` (model `09c516b`) | Colab | 8,192 | `fineweb-edu` 50 MiB (`8da3b6d8acd50fbc`) | **`overall`** | **115** | **98,818** | **63,222** | **`3.87`** | **`1.56`** | **`0.00%`** | **OK** | **Frozen v1 (`#0021`)** |

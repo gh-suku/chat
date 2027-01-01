@@ -603,3 +603,30 @@
   - Result: **`125 passed in 5.19s`** (exit code `0`) — 45 `test_config.py` + 38 `test_utils.py` + 25 `test_tokenizer_train.py` + 14 `test_tokenizer.py` + 3 `test_analyze_tokens.py`
 - **Follow-ups / Known Limitations:**
   - Push Day 5 script + tests, run `scripts/analyze_tokens.py` on Google Colab against `/content/drive/MyDrive/chatPixir/artifacts/tokenizer_v1`, review splits (Hour 2–3), record numbers in `docs/BENCHMARKS_LOG.md`, and close Phase 1 (`15 / 15h`) in Hour 5.
+
+
+---
+
+### Entry #0021 — Analyze & Freeze `tokenizer_v1` (8,192 vocab) and Complete Phase 1
+- **Date / Time:** 2027-01-01 15:43 (+05:30)
+- **Schedule Slot:** Phase 1 · Day 05 · Hours 2, 3 & 5
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0018, #0019, #0020`
+- **Files & Symbols Touched:**
+  - `docs/BENCHMARKS_LOG.md` — appended Section 5 (`Tokenizer Efficiency & Fertility Benchmarks`) with `tokenizer_v1` per-category and overall results
+  - `TRACKER.md` — ticked Day 5 Hours 2, 3, 5; marked `Phase 1` `Complete` (`15 / 15h`, `TOTAL`: `25 / 240h`); added Day 5 Sign-Off Note
+  - *(Google Drive artifact, not in Git)* `/content/drive/MyDrive/chatPixir/artifacts/tokenizer_v1/analysis_report.json`
+- **What Was Added / Changed:**
+  - Recorded Colab `scripts/analyze_tokens.py` results (run on `803fddb` against `tokenizer_v1` trained on `09c516b`) and froze `tokenizer_v1` as Phase 1's baseline tokenizer.
+- **Why It Was Added / Changed:**
+  - Complete the Phase 1 Exit Gate with measured evidence before starting Phase 2 (`PIXIR-4180K` Transformer architecture).
+- **How It Works (Key Findings):**
+  - Across **115 samples / 98,818 tokens / 63,222 words**: **`3.87 chars/tok`**, **`1.56 toks/word`**, **`0.00%` UNK rate**, **`100%` lossless round-trip**.
+  - Category breakdown: `grammar` (`3.58 c/t`, `1.53 t/w`), `chat` (`3.79 c/t`, `1.37 t/w`), `qa` (`4.90 c/t`, `1.26 t/w`), `unicode_edge` (`1.53 c/t`, `3.27 t/w` — multi-byte UTF-8 symbols/emoji encoded as raw bytes as expected), `corpus_sample` (`3.88 c/t`, `1.56 t/w` across 100 docs at `tail_offset=10500`).
+  - Decision: **No defect found — freeze `tokenizer_v1`.** Mid-sentence words tokenize cleanly (`Ġthe`, `Ġgravity`, `Ġsimply`, `Ġhelping`, `Ġmessage`, `Ġsentences`); capitalized position-0 splits without leading `Ġ` (`['H','ell','o']`, `['F','ix']`) are normal Byte-level BPE behavior and will naturally receive a leading space (`Ġ`) inside chat templates (`User: Hello!`).
+  - Future Phase 9 research note: optional `tokenizer_v2` study comparing 50 MiB vs 200 MiB / `add_prefix_space=True` / mixed chat data.
+- **Tests Written & Verification:**
+  - `N/A — docs/freeze closeout` (Phase 1 full suite verified green: `125 passed in 5.19s` in Entry `#0020`; no tokenizer code changed since tests ran).
+- **Follow-ups / Known Limitations:**
+  - Commit & push Phase 1 closeout edits (`TRACKER.md`, `docs/BENCHMARKS_LOG.md`, `docs/DOCUMENTATION_LOG.md`).
+  - Next: **Phase 2 — Transformer Architecture `PIXIR-4180K` (Day 6 · Hour 1)** — `PIXIRConfig`, embeddings, `scripts/count_params.py`, and locking `d_ff` (`736` vs `741` vs `744`) + bias policy!
