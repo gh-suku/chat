@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { handleRequest, resetRateLimiter } from "../src/index.ts";
 
 test.beforeEach(() => {
@@ -130,4 +132,22 @@ test("returns 503 when backend is unconfigured or offline, 413 on oversized body
   const limited = await req1();
   assert.equal(limited.status, 429);
   assert.ok(limited.headers.get("Retry-After"));
+});
+
+test("security headers and production wrangler.toml config lock CORS without R2", async () => {
+  const resp = await handleRequest(
+    new Request("https://chat.pixir.in/api/chat", {
+      method: "OPTIONS",
+      headers: { Origin: "https://chat.pixir.in" },
+    }),
+    {}
+  );
+  assert.equal(resp.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(resp.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin");
+  assert.equal(resp.headers.get("X-Frame-Options"), "DENY");
+
+  const wrangler = fs.readFileSync(path.resolve(import.meta.dirname, "../wrangler.toml"), "utf-8");
+  assert.ok(wrangler.includes("[env.production.vars]"));
+  assert.ok(wrangler.includes('ALLOWED_ORIGINS = "https://chat.pixir.in"'));
+  assert.ok(!/^\s*\[\[r2_buckets\]\]/m.test(wrangler));
 });

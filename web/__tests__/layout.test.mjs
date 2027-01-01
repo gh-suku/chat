@@ -23,4 +23,12 @@ test("index.html and styles.css meet accessibility, CSP, honest banner, and mobi
   assert.ok(css.includes("@media (max-width: 768px)"));
   assert.ok(css.includes("overflow-x: hidden"));
   assert.ok(css.includes("prefers-color-scheme: dark"));
+
+  const headersFile = fs.readFileSync(path.join(WEB_ROOT, "public/_headers"), "utf-8");
+  assert.ok(headersFile.includes("Content-Security-Policy:"));
+  assert.ok(headersFile.includes("X-Content-Type-Options: nosniff"));
+  assert.ok(headersFile.includes("Referrer-Policy: strict-origin-when-cross-origin"));
+  assert.ok(headersFile.includes("X-Frame-Options: DENY"));
+  assert.ok(headersFile.includes("Strict-Transport-Security:"));
+  assert.ok(!headersFile.includes("unsafe-inline"));
 });

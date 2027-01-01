@@ -50,6 +50,8 @@ function corsHeaders(origin: string | null, allowed: string[]): Record<string, s
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, X-Request-ID",
     "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
   };
   if (origin && allowed.includes(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;

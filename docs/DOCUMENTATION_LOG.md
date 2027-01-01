@@ -1710,3 +1710,44 @@
 - **Follow-ups / Known Limitations:**
   - **Phase 8 (`23 / 25h`, M3):** Day 41 Hours 3 & 5 remain open pending live Cloudflare Pages preview deployment of `web/public`.
   - **Next:** **Phase 10 — Public Launch & Hardening (`Days 46–48 · 15h` → Milestone 4 / `v1.0`)**.
+
+
+---
+
+### Entry #0056 — Phase 10 Launch Hardening, Production Config, Live Smoke Suite, Secret History Scan & Doc Audit (`5 / 15h` Phase 10)
+- **Date / Time:** 2027-01-01 18:43 (+05:30)
+- **Schedule Slot:** Phase 10 · Day 47 (`5 / 5h`) + Day 46/48 offline prep (`TOTAL: 228 / 240h` = 95.0%)
+- **Change Type:** `ADDED` / `CHANGED` / `SECURITY`
+- **Previous Entry Ref:** `Updates #0052, #0053, #0055`
+- **Files & Symbols Touched:**
+  - `web/public/_headers` — Cloudflare Pages security headers (`Content-Security-Policy` w/ zero `unsafe-inline`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`)
+  - `worker/wrangler.toml` — added `[env.production.vars]` locking `ALLOWED_ORIGINS = "https://chat.pixir.in"` (no localhost, zero R2 bindings)
+  - `worker/src/index.ts` — added `Referrer-Policy: strict-origin-when-cross-origin` and `X-Frame-Options: DENY` to `corsHeaders`
+  - `tests/smoke/test_live_deployment.py` — 5 `@pytest.mark.live` smoke checks (`test_live_page_and_security_headers`, `test_live_health_endpoint`, `test_live_chat_stream_sse`, `test_live_web_assisted_query`, opt-in `test_live_rate_limit_check` gated by `PIXIR_CHECK_RATE_LIMIT=1`)
+  - `web/__tests__/layout.test.mjs`, `worker/test/index.test.mjs` — offline assertions for `_headers`, Worker security headers, production CORS lock, and zero R2 bindings
+  - `docs/DEPLOYMENT_CHECKLIST.md` — production Cloudflare DNS/TLS/Pages/Worker deploy steps, monitoring & cold-start incident note, and Day 48 desktop+mobile clean-room walkthrough closing **M3** & **M4**
+  - `docs/HF_MODEL_CARD_V1.md` — finalized `Sudhanshuu/pixir-4180k` model card draft with exact `4,186,992` params (`d_ff=744`, hash `4c68278a1604`), dataset licenses & generator lineage, Stage 1–3 evals, Phase 5 & Phase 9 benchmarks, and honest failure modes
+  - `README.md` — refreshed stale pre-Phase 0 snapshot, locked `d_ff=744` / `4,186,992` params, live HF link, updated repo tree & doc map
+  - `docs/DATA_AND_CRAWLER_POLICY.md` — updated stale `"planned Day 18 · Hour 2"` reference to implemented `src/pixir/training/sft_prepare.py`
+  - `TRACKER.md` — marked `Phase 10: In Progress (5 / 15h)`, `TOTAL: 228 / 240h`
+- **What Was Added / Changed:**
+  - Hardened static frontend & Worker response headers, added an isolated `[env.production.vars]` CORS lock for `https://chat.pixir.in` (zero R2), authored the opt-in `@pytest.mark.live` smoke suite, completed the git-history + working-tree secret scan, audited core docs for consistency, and drafted the final HF model card + production launch checklist.
+- **Why It Was Added / Changed:**
+  - Prepare every verifiable engineering, security, and documentation artifact locally before the owner executes live Cloudflare DNS/Pages/Worker deployment, live smoke tests, and clean-room beta walkthrough (**M3** & **M4 / `v1.0`**).
+- **How It Works & Audit Findings:**
+  - `web/public/_headers` applies strict HTTP headers at the Cloudflare Pages edge without relying solely on HTML `<meta>` tags.
+  - `worker/wrangler.toml` keeps localhost allowed in default dev `[vars]` while `[env.production.vars]` restricts `ALLOWED_ORIGINS` strictly to `https://chat.pixir.in`.
+  - Secret scan across full git history (`git log -G ... --all`) flagged only 3 commits (`5f8a006`, `0274a15`, `8332e61`), verified line-by-line to contain only 4 synthetic dummy probe strings (`hf_1234567890abcdefghijklmnop`, `hf_AbCdEfGhIjKlMnOp123456`, `sk-abcdefghijklmnop123456`, `hf_DummyProbeToken123456`) in tests / `00_env_check.ipynb`. Zero tracked `.env`, `.dev.vars`, `.pt`, `.safetensors`, `.bin`, `.sqlite`, `.db`, or secret files.
+  - `Context.txt` and `sml archi.jpg` verified intact.
+- **Tests Written & Verification:**
+  - Combined run (`task-528`, exit `0`):
+    - `.\.venv\Scripts\python.exe -m pytest -m "not live" -q` → **`315 passed, 5 deselected in 15.39s`**
+    - `.\.venv\Scripts\python.exe -m pytest --collect-only -m live -q` → **`5/320 tests collected (315 deselected) in 3.16s`**
+    - `node --test worker/test/index.test.mjs` → **`5 passed, 0 failed`** (`286.53ms`)
+    - `node --test web/__tests__/*.test.mjs` → **`7 passed, 0 failed`** (`491.04ms`)
+    - `node --check web/public/js/app.js` → exit `0`
+- **Follow-ups / Known Limitations:**
+  - Honestly left open for owner live execution:
+    - Phase 8 (`2h`): Day 41 Hours 3 & 5 (**M3** live Pages preview walkthrough)
+    - Phase 10 (`10h`): Day 46 Hours 1–4 (live DNS/TLS/Pages/Worker deploy + `pytest -m live`), Day 48 Hours 1–5 (clean-room desktop+mobile walkthrough, live test matrix, `v1.0` tag & **M4** closeout)
+  - Optional post-`v1.0`: upload `docs/HF_MODEL_CARD_V1.md` as `README.md` on `Sudhanshuu/pixir-4180k`, consider Cloudflare WAF Rate Limiting rule on `/api/chat*`, and `v0.3-instruct` SFT iteration.

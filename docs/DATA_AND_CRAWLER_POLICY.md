@@ -15,7 +15,7 @@
 
 ### 1b. Phase 4 SFT Task Schema & Candidate Datasets (Locked: Option A — 2027-01-01)
 
-**Canonical JSONL Record Schema (`sft_prepare.py`, planned Day 18 · Hour 2):**
+**Canonical JSONL Record Schema (`src/pixir/training/sft_prepare.py`, implemented Day 18 · Hour 2):**
 Every normalized instruction example uses one flat UTF-8 JSON object per line:
 
 ```json

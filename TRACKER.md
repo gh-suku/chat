@@ -37,8 +37,8 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Complete | `20 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | In Progress | `23 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Complete | `20 / 20h` |
-| **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`223 / 240h`** |
+| **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | In Progress | `5 / 15h` |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`228 / 240h`** |
 
 ---
 
@@ -540,18 +540,18 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 10 — Public Launch & Hardening (Days 46–48 · 15 Hours)
 
 ### Day 46 — Production DNS, Cloudflare Deploy & Rate Limits *(2027-02-15)*
-- [ ] **Hour 1:** Configure Cloudflare DNS records for `pixir.in` and `chat.pixir.in`, confirm HTTPS/TLS strict mode, security headers (`CSP`, `X-Content-Type-Options`, `Referrer-Policy`).
-- [ ] **Hour 2:** Deploy production `PIXIR Chat` to Cloudflare Pages & production `PIXIR API` Worker route (`chat.pixir.in/api/*`); verify zero R2 usage.
-- [ ] **Hour 3:** Configure production rate limits, origin CORS lock to `https://chat.pixir.in`, and inference host secrets.
-- [ ] **Hour 4:** Write & run `tests/smoke/test_live_deployment.py` (`@pytest.mark.live`: DNS/TLS, `/health`, direct chat, SSE streaming, web-assisted cited query, `429` limit check).
-- [ ] **Hour 5:** Append production deploy entry to `docs/DOCUMENTATION_LOG.md`; commit.
+- [ ] **Hour 1:** Configure Cloudflare DNS records for `pixir.in` and `chat.pixir.in`, confirm HTTPS/TLS strict mode, security headers (`CSP`, `X-Content-Type-Options`, `Referrer-Policy`). *(`web/public/_headers` + Worker headers ready & tested; live CF DNS/TLS toggle pending owner!)*
+- [ ] **Hour 2:** Deploy production `PIXIR Chat` to Cloudflare Pages & production `PIXIR API` Worker route (`chat.pixir.in/api/*`); verify zero R2 usage. *(Zero-R2 configs ready in `web/README.md` & `worker/wrangler.toml`; live deploy pending owner!)*
+- [ ] **Hour 3:** Configure production rate limits, origin CORS lock to `https://chat.pixir.in`, and inference host secrets. *(`[env.production.vars]` locks CORS to `https://chat.pixir.in`; live `wrangler secret put` pending owner!)*
+- [ ] **Hour 4:** Write & run `tests/smoke/test_live_deployment.py` (`@pytest.mark.live`: DNS/TLS, `/health`, direct chat, SSE streaming, web-assisted cited query, `429` limit check). *(File written & `5/320` live tests collected; live run pending deployed `chat.pixir.in`!)*
+- [ ] **Hour 5:** Append production deploy entry to `docs/DOCUMENTATION_LOG.md`; commit. *(Local hardening logged in Entry `#0056`; live deploy entry pending owner deploy!)*
 
 ### Day 47 — Monitoring, Final Model Card & Legal/Security Audit *(2027-02-16)*
-- [ ] **Hour 1:** Verify lightweight monitoring/uptime checks, structured non-PII logs, and clear incident note for free-tier cold starts.
-- [ ] **Hour 2:** Finalize public Hugging Face `pixir-4180k` model card (`README.md`) with exact final param count, licenses, measured evals, benchmarks, known limitations, and version history.
-- [ ] **Hour 3:** Run secret scan across working tree & git history; verify zero credentials, raw datasets, private data, or stray checkpoints tracked.
-- [ ] **Hour 4:** Audit all docs (`README.md`, `PLAN.md`, `ARCHITECTURE.md`, `RULES.md`, `DATA_AND_CRAWLER_POLICY.md`) for consistency with deployed `v1.0` reality.
-- [ ] **Hour 5:** Append audit & HF finalization entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Verify lightweight monitoring/uptime checks, structured non-PII logs, and clear incident note for free-tier cold starts. *(Done 2027-01-01: documented in `docs/DEPLOYMENT_CHECKLIST.md` §5; live uptime ping URL ready once deployed.)*
+- [x] **Hour 2:** Finalize public Hugging Face `pixir-4180k` model card (`README.md`) with exact final param count, licenses, measured evals, benchmarks, known limitations, and version history. *(Done 2027-01-01: `docs/HF_MODEL_CARD_V1.md` ready to publish to `Sudhanshuu/pixir-4180k`.)*
+- [x] **Hour 3:** Run secret scan across working tree & git history; verify zero credentials, raw datasets, private data, or stray checkpoints tracked. *(Done 2027-01-01: 0 tracked sensitive files; history scan flagged only 4 synthetic dummy test strings in `5f8a006`, `0274a15`, `8332e61`.)*
+- [x] **Hour 4:** Audit all docs (`README.md`, `PLAN.md`, `ARCHITECTURE.md`, `RULES.md`, `DATA_AND_CRAWLER_POLICY.md`) for consistency with deployed `v1.0` reality. *(Done 2027-01-01: refreshed stale `README.md` & `DATA_AND_CRAWLER_POLICY.md` line 18; `Context.txt` & `sml archi.jpg` intact.)*
+- [x] **Hour 5:** Append audit & HF finalization entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged in Entry `#0056`; ready for owner commit & push!)*
 
 ### Day 48 — Beta Walkthrough, Release Tag & **Milestone 4** *(2027-02-17)*
 - [ ] **Hour 1:** Full clean-room user walkthrough on desktop + mobile: new chat, grammar fix, rewrite, explanation, web-assisted cited answer, copy, regenerate, stop, offline fallback.

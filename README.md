@@ -11,17 +11,17 @@
 | Attribute | Value |
 | :--- | :--- |
 | **Project Name** | PIXIR |
-| **Initial Model** | `PIXIR-4180K` (~4.18M parameter target; provisional `d_ff=736` = **4,168,512** params w/ bias) |
+| **Initial Model** | `PIXIR-4180K` (locked `d_ff=744` = **`4,186,992`** params w/ bias, tied embeddings, hash `4c68278a1604`) |
 | **Public Domain** | `chat.pixir.in` (root: `pixir.in`) |
 | **Architecture** | Decoder-only Transformer (Pre-LayerNorm, RoPE, GELU, Tied Input/Output Embeddings) |
 | **Tokenizer** | Custom Byte Pair Encoding (BPE), 8,192 vocab (`BOS`, `EOS`, `PAD`, `UNK`) |
 | **Context Window** | 512 tokens |
-| **Core Stack** | Python · PyTorch · Hugging Face Tokenizers/Datasets/Hub · Google Colab · Cloudflare Pages & Workers |
-| **Search / RAG** | Independent custom web crawler + extraction + chunking + retrieval (`PIXIR Search`) |
-| **Initial Budget** | \$0 / Free-tier first (no Cloudflare R2 initially) |
+| **Core Stack** | Python · PyTorch · FastAPI · Hugging Face Tokenizers/Datasets/Hub · Google Colab · Cloudflare Pages & Workers |
+| **Search / RAG** | Independent custom stdlib web crawler + Okapi BM25 SQLite index + 512-tok RAG (`PIXIR Search`) |
+| **Initial Budget** | \$0 / Free-tier first (no Cloudflare R2) |
 | **Schedule** | **48 Days × 5 Hours/Day = 240 Hours** (Phases 0–10) |
-| **Hugging Face Repo (Planned)** | `Sudhanshuu/pixir-4180k` (public weights + model card) |
-| **Source Version** | Blueprint `v0.1` (from [Context.txt](Context.txt)) |
+| **Hugging Face Repo** | [`Sudhanshuu/pixir-4180k`](https://huggingface.co/Sudhanshuu/pixir-4180k) (`v0.1-base`, `v0.2-instruct`) |
+| **Release Status** | **Phases 0–7 & 9 complete · Phase 8 & 10 live cloud deploy pending** (`223 / 240h` + Phase 10 prep) |
 
 ---
 
@@ -85,6 +85,10 @@ All generated diagrams live in `docs/images/` (modeled on the original reference
 | [docs/DATA_AND_CRAWLER_POLICY.md](docs/DATA_AND_CRAWLER_POLICY.md) | Dataset licensing, train/instruction separation, `robots.txt` & crawl ethics, privacy |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture Decision Records (ADRs) explaining key design choices |
 | [docs/HF_MODEL_CARD_TEMPLATE.md](docs/HF_MODEL_CARD_TEMPLATE.md) | Template for the public `pixir-4180k` Hugging Face model card |
+| [docs/HF_MODEL_CARD_V1.md](docs/HF_MODEL_CARD_V1.md) | Finalized `v1.0` model card draft for `Sudhanshuu/pixir-4180k` |
+| [docs/INFERENCE_RUNNER.md](docs/INFERENCE_RUNNER.md) | Local/free-tier FastAPI inference runner & Worker setup guide |
+| [docs/DEPLOYMENT_CHECKLIST.md](docs/DEPLOYMENT_CHECKLIST.md) | Production Cloudflare DNS/TLS/Pages/Worker launch, monitoring & walkthrough checklist |
+| [docs/RESEARCH_NOTES.md](docs/RESEARCH_NOTES.md) | Phase 9 CPU/T4 `SDPA`, KV precision, `INT8` weight quant & RoPE study |
 | [Context.txt](Context.txt) | Original project master specification (v0.1 source of truth) |
 
 ---
@@ -107,16 +111,16 @@ Follow [TRACKER.md](TRACKER.md) starting at **Day 1, Hour 1**:
 3. Initialize the Python virtual environment, directory skeleton, and test runner (`pytest`).
 4. Log every completed change in [docs/DOCUMENTATION_LOG.md](docs/DOCUMENTATION_LOG.md) and verify tests pass before moving to the next hour block.
 
-> **Status note:** This repository is currently in the **planning & documentation baseline (pre-Phase 0 code)**. No model weights, API servers, or UI code have been implemented yet. Unfinished features must never be exposed publicly until tested and verified.
+> **Status note:** Phases 0–7 and Phase 9 are **complete**, and `Sudhanshuu/pixir-4180k` (`v0.1-base` and `v0.2-instruct`) is published on Hugging Face Hub. Phase 8 frontend (`web/public`) and Phase 10 launch artifacts (`web/public/_headers`, production `worker/wrangler.toml`, `tests/smoke/test_live_deployment.py`, [docs/DEPLOYMENT_CHECKLIST.md](docs/DEPLOYMENT_CHECKLIST.md)) are built and offline-tested; live Cloudflare deployment and walkthrough sign-off remain pending.
 
 ---
 
-## Planned Repository Structure
+## Repository Structure
 
 ```text
 chat/
-├── Context.txt                   # Original v0.1 specification
-├── sml archi.jpg                 # Original reference diagram
+├── Context.txt                   # Original v0.1 specification (preserved)
+├── sml archi.jpg                 # Original reference diagram (preserved)
 ├── README.md                     # Project overview (this file)
 ├── PLAN.md                       # 11-phase master engineering plan
 ├── ARCHITECTURE.md               # Full technical architecture & math
@@ -124,27 +128,15 @@ chat/
 ├── TRACKER.md                    # 48-day × 5h/day hourly tracker
 ├── AGENTS.md                     # AI assistant guardrail rules
 ├── CONTRIBUTING.md               # Git & PR workflow
-├── docs/
-│   ├── images/                   # Generated architecture diagrams (8 JPGs)
-│   ├── DOCUMENTATION_LOG.md      # Append-only function & change ledger
-│   ├── TESTING_STRATEGY.md       # Test matrix & verification rules
-│   ├── BENCHMARKS_LOG.md         # Append-only metrics & KV-cache logs
-│   ├── DATA_AND_CRAWLER_POLICY.md
-│   ├── DECISIONS.md              # Architecture Decision Records
-│   └── HF_MODEL_CARD_TEMPLATE.md
-├── configs/                      # (Phase 0+) YAML/JSON model & training configs
-├── src/                          # (Phase 0+) pixir package
-│   ├── tokenizer/                # (Phase 1) BPE wrapper & trainer
-│   ├── model/                    # (Phase 2) Embeddings, RoPE, MHA, FFN, Block, PIXIRModel
-│   ├── training/                 # (Phase 3–4) Datasets, packing, loop, SFT, eval
-│   ├── inference/                # (Phase 5, 9) Sampling, streaming, KV cache, quant
-│   ├── search/                   # (Phase 6) Discovery, crawler, extract, chunk, index, RAG
-│   └── api/                      # (Phase 7) FastAPI inference & RAG server
-├── worker/                       # (Phase 7) Cloudflare Worker API router
-├── web/                          # (Phase 8) React / Next.js chat.pixir.in frontend
-├── notebooks/                    # (Phase 0+) Google Colab training/eval notebooks
-├── scripts/                      # (Phase 0+) CLI utilities, param counter, HF export
-└── tests/                        # (Phase 0+) pytest unit, integration, regression & E2E suites
+├── configs/                      # YAML model & training configs
+├── db/                           # Optional D1/SQLite schema (`schema.sql`)
+├── docs/                         # Append-only logs, ADRs, policies, research & deploy docs
+├── src/pixir/                    # tokenizer, model, training, inference, search, api, utils
+├── worker/                       # Cloudflare Worker API router (`wrangler.toml`, `src/`, `test/`)
+├── web/                          # Zero-build static `chat.pixir.in` UI (`public/`, `__tests__/`)
+├── notebooks/                    # Google Colab env-check, pretrain & SFT notebooks
+├── scripts/                      # CLI utilities, param counter, benchmarks, HF export
+└── tests/                        # pytest unit, integration & `@pytest.mark.live` smoke suites
 ```
 
 ---
