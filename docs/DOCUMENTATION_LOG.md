@@ -1326,6 +1326,44 @@
   - Based on the real Stage 3 metrics + greedy grammar outputs: either run 1 quick longer/tuned SFT pass (e.g. `epochs=6` since `val_loss` was still monotonically dropping at `step=1410`!) or immediately export `v0.2-instruct` to `Sudhanshuu/pixir-4180k` with updated model card metrics and close Phase 4!
 
 
+---
+
+### Entry #0045 — Log Stage 3 Evaluation & Failure Modes + Upgrade `export_hf.py` for `v0.2-instruct`
+- **Date / Time:** 2027-01-01 17:49 (+05:30)
+- **Schedule Slot:** Phase 4 · Day 21 · Hours 2, 3 (prep), & 4
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0037, #0044`
+- **Files & Symbols Touched:**
+  - `docs/BENCHMARKS_LOG.md` — appended `sft-v1-eval` Stage 3 held-out test row
+  - `scripts/export_hf.py` — `DEFAULT_PRETRAIN_DATASET_NOTE`, `DEFAULT_SFT_DATASET_NOTE`, `_render_sft_eval_markdown`, `_render_model_card` (`stage`, `assistant_tokens_seen`, `eval_report`), `export_hf_bundle` (`--stage stage2_sft`, `--eval-json`), `_build_arg_parser` / `main`
+  - `tests/integration/test_hf_roundtrip.py` — added `test_hf_export_sft_stage_renders_eval_metrics_and_attribution`
+  - `TRACKER.md` — ticked Day 21 Hour 2 (`Phase 4`: `18 / 20h`, `TOTAL`: `103 / 240h`)
+- **What Was Added / Changed:**
+  - Recorded live Colab T4 Stage 3 evaluation (`eval_sft_v1.json`) of `checkpoints/sft_v1/best.pt` (`step=1410`) on held-out `sft_test.jsonl` (`834` rows, `61,739` assistant tokens):
+    - Overall test loss / ppl: **`2.7880` / `16.25`** (matches val `2.7769` / `16.07` within `0.011` — zero overfitting).
+    - Per-task test loss / ppl: `grammar_correction` `0.9527` / `2.59`, `sentence_restructuring` `1.4274` / `4.17`, `rewriting` `2.1527` / `8.61`, `simple_explanation` `3.4245` / `30.71`, `basic_qa` `3.5414` / `34.52`, `message_drafting` `4.0020` / `54.71` (`35` toks / `1` row).
+    - Generation eval (`120` test rows, greedy, `rep=1.05`, `penalize_prompt=False`): `exact_match=0.0%`, `normalized_accuracy=0.83%`, `mean_token_f1=0.515`, `mean_repetition_rate=0.128`, `empty_rate=0.0%` (GEC: `F1=0.837`, `rep=0.055`, `norm_acc=3.7%`; restructuring: `F1=0.595`, `rep=0.056`; rewriting: `F1=0.458`, `rep=0.059`; explanation: `F1=0.171`, `rep=0.362`; QA: `F1=0.138`, `rep=0.404`).
+    - Grammar fixtures (`5` items, greedy): `norm_acc=0.0%`, `F1=0.588`, `rep=0.138`, `empty=0.0%`.
+  - **Honest Failure-Mode Catalog (5 concrete modes):**
+    1. **Copy-bias / identity shortcut:** echoed broken sentences unchanged on grammar & simplification fixtures (`"She don't likes..."`, `"He go to school..."`, `"The implementation of the policy..."`) — high-reward identity shortcut in CoEdIT for a 4.18M model after 3 epochs.
+    2. **Greedy repetition loops on open-ended QA / explanation:** `rep_rate` `0.362` (`"dark, dark, and dark"`) and `0.404` (`"natural and natural environment"`).
+    3. **Factual hallucination without RAG:** `"What is photosynthesis?"` → `"The Earth's surface is a natural..."` (expected at 4.18M params; motivates Phase 6 `PIXIR Search`).
+    4. **Data-starved `message_drafting`:** only `19` train / `1` val / `1` test rows in root-only `oasst2`, leading to prompt echoing (`ppl=54.71`).
+    5. **Under-trained SFT horizon:** `bad_evals=0/4` at step `1410` (val loss still falling; future `v0.2.1` / `v0.3-instruct` candidate: longer epochs, non-identity-weighted grammar subset, dedicated drafting data).
+  - Upgraded `scripts/export_hf.py` with `--stage stage2_sft` and `--eval-json` to export an honest `v0.2-instruct` model card with full per-task metrics, failure modes, `penalize_prompt: false` in `generation_config.json`, `assistant_tokens_seen` in `training_config.json`, and generator lineage attribution (`Qwen2.5-72B-Instruct`, `Llama-3.1-70B-Instruct` — `"Built with Llama"`).
+- **Why It Was Added / Changed:**
+  - Preserve full transparency on public Hugging Face Hub (no cherry-picked scores) while keeping `v0.1-base` export behavior 100% backward compatible.
+- **How It Works:**
+  - `export_hf_bundle(..., stage="stage2_sft", eval_json_path=...)` renders the Stage 2 metrics table, honest failure modes, and unseen greedy `penalize_prompt=False` probes, while keeping the existing 8-file integrity check, tied-weight deduplication, and secret scan intact.
+- **Tests Written & Verification:**
+  - File: `tests/integration/test_hf_roundtrip.py` (`test_hf_export_sft_stage_renders_eval_metrics_and_attribution`, run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`260 passed in 11.84s`** (exit code `0`) — 259 existing + 1 new `stage2_sft` export integration test.
+- **Follow-ups / Known Limitations:**
+  - Owner to commit & push, run `scripts/export_hf.py --stage stage2_sft --version-tag v0.2-instruct --upload` on Colab (using Colab Secret `HF_TOKEN`), and verify fresh `snapshot_download(..., revision="v0.2-instruct")` reload — then close Phase 4 (`20 / 20h`) and tag `v0.2-instruct`!
+
+
+
 
 
 

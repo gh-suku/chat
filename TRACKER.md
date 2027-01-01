@@ -31,14 +31,14 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
-| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | In Progress | `17 / 20h` |
+| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | In Progress | `18 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`102 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`103 / 240h`** |
 
 ---
 
@@ -302,10 +302,10 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 
 ### Day 21 — Stage 3 Evaluation Suite & `v0.2-instruct` Release *(2027-01-21)*
 - [x] **Hour 1:** Implement `src/pixir/training/task_eval.py` computing val loss, perplexity, exact/normalized task accuracy (grammar fixtures), repetition rate (n-gram dup ratio), and unseen generalization probes. *(Done 2027-01-01 + `scripts/eval_sft.py` CLI, default greedy & `penalize_prompt=False`.)*
-- [ ] **Hour 2:** Run full Stage 3 evaluation on held-out test set; catalog concrete failure modes honestly (hallucinations, repetition loops, length limits). *(Pending live Colab run of `scripts/eval_sft.py` on `sft_test.jsonl`!)*
-- [ ] **Hour 3:** Export `v0.2-instruct` to Hugging Face Hub (`pixir-4180k`) with updated model card evaluation numbers & tag.
-- [x] **Hour 4:** Write & run `tests/unit/test_task_eval.py` (synthetic perfect/repetitive/wrong fixtures yield exact expected accuracy & repetition scores) + full `pytest tests/unit -q`. *(Done 2027-01-01: `259 passed in 10.83s` across full offline suite!)*
-- [ ] **Hour 5:** Append `task_eval.py` & failure-mode summary to `docs/DOCUMENTATION_LOG.md`; append Stage 3 metrics to `docs/BENCHMARKS_LOG.md`; mark Phase 4 complete; commit & tag `v0.2-instruct`.
+- [x] **Hour 2:** Run full Stage 3 evaluation on held-out test set; catalog concrete failure modes honestly (hallucinations, repetition loops, length limits). *(Done 2027-01-01 on T4: `test_loss=2.7880`, `ppl=16.25`, GEC `ppl=2.59`/`F1=0.837`, overall `rep=0.128`, `empty=0%`; 5 failure modes cataloged in Entry `#0045` & `BENCHMARKS_LOG.md`!)*
+- [ ] **Hour 3:** Export `v0.2-instruct` to Hugging Face Hub (`pixir-4180k`) with updated model card evaluation numbers & tag. *(`scripts/export_hf.py --stage stage2_sft --eval-json` ready & tested; pending owner Colab HF upload!)*
+- [x] **Hour 4:** Write & run `tests/unit/test_task_eval.py` (synthetic perfect/repetitive/wrong fixtures yield exact expected accuracy & repetition scores) + full `pytest tests/unit -q`. *(Done 2027-01-01: `259 passed in 10.83s`; `260 passed in 11.84s` incl. `stage2_sft` export test!)*
+- [ ] **Hour 5:** Append `task_eval.py` & failure-mode summary to `docs/DOCUMENTATION_LOG.md`; append Stage 3 metrics to `docs/BENCHMARKS_LOG.md`; mark Phase 4 complete; commit & tag `v0.2-instruct`. *(Eval + failure modes logged in Entry `#0045` & `BENCHMARKS_LOG.md`; Phase 4 closeout & Git tag `v0.2-instruct` pending HF upload confirmation!)*
 
 ---
 
