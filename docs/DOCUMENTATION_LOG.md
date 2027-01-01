@@ -1588,6 +1588,42 @@
   - Next: **Phase 8 — `PIXIR Chat` Frontend (`chat.pixir.in`, Days 37–41 · 25h → Milestone 3)**.
 
 
+---
+
+### Entry #0053 — Build Zero-Build `PIXIR Chat` Frontend (`web/`) for Cloudflare Pages (`23 / 25h` Phase 8)
+- **Date / Time:** 2027-01-01 18:28 (+05:30)
+- **Schedule Slot:** Phase 8 · Days 37–40 + Day 41 Hours 1, 2, 4 (`TOTAL: 203 / 240h` = 84.6%!)
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0052`
+- **Files & Symbols Touched:**
+  - `web/package.json`, `web/README.md` — static CF Pages config (`output dir: web/public`, zero build, zero R2)
+  - `web/public/index.html`, `web/public/styles.css` — accessible responsive shell (CSP meta policy, collapsible mobile sidebar @ `768px`, dark/light `prefers-color-scheme`, honest `"Experimental 4.18M SLM · Free Tier"` status pill, starter task chips, Web-Assisted toggle, error/Retry banner)
+  - `web/public/js/sse.js` — `createSSEParser` (handles arbitrarily split TCP chunks)
+  - `web/public/js/api.js` — `PixirApiError`, `fetchHealth`, `streamChat` (`AbortController` Stop, `503`/`429` friendly errors, `penalize_prompt: false`)
+  - `web/public/js/markdown.js` — `escapeHtml`, `sanitizeUrl`, `renderSafeMarkdown`, `renderSourcesHtml` (escapes HTML first, `http:`/`https:` only, `target="_blank" rel="noopener noreferrer"`)
+  - `web/public/js/history.js` — `loadHistory`, `saveHistory`, `createConversation`, `deriveTitle`, `prepareRegenerate` (`schemaVersion: 1`, corrupt-JSON recovery)
+  - `web/public/js/app.js` — browser controller (streaming, Stop, Copy toast, Regenerate, New/switch/delete chat, mobile drawer, `Enter`/`Shift+Enter`, live `/api/health`)
+  - `web/__tests__/{sse_and_composer,history_actions,security_and_sources,layout}.test.mjs` — 7 automated tests
+  - `TRACKER.md` — updated `Phase 8: 23 / 25h`, `TOTAL: 203 / 240h` (Day 41 Hours 3 & 5 kept open pending live CF Pages preview check!)
+- **What Was Added / Changed:**
+  - Built the complete v1 `chat.pixir.in` web frontend as clean zero-build ES2022 modules under `web/public/` so Cloudflare Pages serves it straight from Git with zero bundler overhead and zero `node_modules` required.
+  - Verified CSP policy, HTML-first XSS escaping, `javascript:`/`data:`/`vbscript:` link neutralization, `rel="noopener noreferrer"` on every external/source link, split-chunk SSE parsing, `503`/`429`/`AbortError` handling, corrupt `localStorage` recovery, and mobile/accessibility hooks.
+- **Why It Was Added / Changed:**
+  - Deliver a fast, safe, honest conversational UI on Cloudflare Pages free tier (Rule 7 & Rule 9) without exposing deferred post-v1 features (accounts, model selector, custom system instructions, feedback DB).
+- **How It Works:**
+  - Browser sends requests to same-origin `/api/*` (`window.PIXIR_API_BASE` overridable for local dev) → Worker proxy → FastAPI → SSE frames parsed incrementally by `createSSEParser` → sanitized Markdown rendered safely via `renderSafeMarkdown` + collapsible `renderSourcesHtml`.
+- **Tests Written & Verification:**
+  - Commands run:
+    - `node --test web/__tests__/*.test.mjs` → **`7 passed, 0 failed`** (`544ms`)
+    - `node --check web/public/js/app.js` → exit `0`
+    - `node --test worker/test/index.test.mjs` → **`4 passed, 0 failed`** (`261ms`)
+  - Python suite untouched since Entry `#0052` (**`309 passed in 19.07s`**).
+- **Follow-ups / Known Limitations:**
+  - Day 41 Hours 3 & 5 (**Milestone 3** sign-off) intentionally left open until the owner deploys `web/public` as a Cloudflare Pages preview (zero R2) and runs the live browser walkthrough.
+  - Next build work available right away: **Phase 9 — Optimization & Research Benchmarks (Days 42–45 · 20h)** (`SDPA` vs manual attention, `FP32` vs `FP16`/`INT8` KV cache, dynamic INT8 weight quantization, RoPE context-extension study!).
+
+
+
 
 
 

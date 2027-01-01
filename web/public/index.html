@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 https://chat.pixir.in; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'self';"
+    />
+    <title>PIXIR Chat — Experimental 4.18M SLM</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+      <aside id="sidebar" class="sidebar" aria-label="Conversation history">
+        <div class="sidebar-header">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">P</span>
+            <span class="brand-name">PIXIR</span>
+          </div>
+          <button id="close-sidebar-btn" class="icon-btn mobile-only" type="button" aria-label="Close sidebar">
+            ✕
+          </button>
+        </div>
+
+        <button id="new-chat-btn" class="new-chat-btn" type="button">
+          <span aria-hidden="true">+</span> New conversation
+        </button>
+
+        <div class="history-label">History</div>
+        <ul id="history-list" class="history-list" role="list"></ul>
+
+        <div class="sidebar-footer">
+          <p class="footer-note">
+            History stays in your browser. Experimental 4.18M model built from scratch — answers may be imperfect or need web search.
+          </p>
+        </div>
+      </aside>
+
+      <main class="chat-main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              id="open-sidebar-btn"
+              class="icon-btn mobile-only"
+              type="button"
+              aria-label="Open conversation history"
+              aria-controls="sidebar"
+              aria-expanded="false"
+            >
+              ☰
+            </button>
+            <h1 id="conversation-title" class="topbar-title">New conversation</h1>
+          </div>
+          <div id="status-pill" class="status-pill" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Experimental 4.18M SLM · Free Tier</span>
+          </div>
+        </header>
+
+        <div id="error-banner" class="error-banner" role="alert" hidden>
+          <span id="error-message"></span>
+          <button id="retry-btn" class="retry-btn" type="button">Retry</button>
+          <button id="dismiss-error-btn" class="icon-btn" type="button" aria-label="Dismiss error">✕</button>
+        </div>
+
+        <section
+          id="message-list"
+          class="message-list"
+          aria-live="polite"
+          aria-label="Chat messages"
+        >
+          <div id="empty-state" class="empty-state">
+            <h2>PIXIR-4180K</h2>
+            <p class="empty-subtitle">
+              A 4.18M-parameter Transformer trained from scratch in PyTorch. Best for short rewrites, simple questions, and web-assisted cited lookups.
+            </p>
+            <div class="starter-chips" aria-label="Suggested prompts">
+              <button class="chip-btn" type="button" data-prompt="Fix the grammar: i has a apple yesterday">Fix grammar</button>
+              <button class="chip-btn" type="button" data-prompt="Rewrite politely: Send me the report right now.">Rewrite message</button>
+              <button class="chip-btn" type="button" data-prompt="Explain in simple words how solar panels work.">Simple explanation</button>
+            </div>
+          </div>
+        </section>
+
+        <footer class="composer-wrap">
+          <form id="composer-form" class="composer-form" novalidate>
+            <div class="composer-controls">
+              <label class="web-toggle" for="web-search-toggle">
+                <input id="web-search-toggle" type="checkbox" />
+                <span>Web-Assisted (cited sources)</span>
+              </label>
+              <span class="composer-hint">Enter to send · Shift+Enter newline · Max 512 tokens</span>
+            </div>
+
+            <div class="composer-row">
+              <label class="sr-only" for="prompt-input">Message PIXIR</label>
+              <textarea
+                id="prompt-input"
+                class="prompt-input"
+                rows="1"
+                maxlength="2000"
+                placeholder="Ask PIXIR something…"
+              ></textarea>
+              <button id="send-btn" class="send-btn" type="submit" disabled>Send</button>
+              <button id="stop-btn" class="stop-btn" type="button" hidden>Stop</button>
+            </div>
+          </form>
+        </footer>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

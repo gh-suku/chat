@@ -1,0 +1,10 @@
+{
+  "name": "pixir-chat-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-build static web UI for chat.pixir.in (Cloudflare Pages free tier)",
+  "scripts": {
+    "test": "node --test __tests__/*.test.mjs"
+  }
+}

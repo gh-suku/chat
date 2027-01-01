@@ -35,10 +35,10 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Complete | `25 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Complete | `30 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Complete | `20 / 20h` |
-| **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
+| **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | In Progress | `23 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`180 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`203 / 240h`** |
 
 ---
 
@@ -464,39 +464,39 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 8 — `PIXIR Chat` Frontend (`chat.pixir.in`) (Days 37–41 · 25 Hours)
 
 ### Day 37 — Web App Setup & Layout Shell *(2027-02-06)*
-- [ ] **Hour 1:** Scaffold `web/` (React / Next.js static-export friendly for Cloudflare Pages free tier), TypeScript, lint & test runner.
-- [ ] **Hour 2:** Define clean minimal design tokens (typography, spacing, accessible color contrast, dark/light harmony) matching PIXIR identity.
-- [ ] **Hour 3:** Build responsive shell: collapsible sidebar (New Chat + History list), main thread area, bottom composer, honest subtle status pill ("Experimental 4.18M SLM · Free Tier").
-- [ ] **Hour 4:** Write & run `web/__tests__/layout.test.*` (renders shell cleanly, mobile toggle works, zero console errors/warnings, accessible labels present).
-- [ ] **Hour 5:** Append `web/` shell entry to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Scaffold `web/` (React / Next.js static-export friendly for Cloudflare Pages free tier), TypeScript, lint & test runner. *(Done 2027-01-01: zero-build static ES-module app in `web/public/` + Node 24 `node --test` runner — deploys cleanly on CF Pages free tier, zero R2!)*
+- [x] **Hour 2:** Define clean minimal design tokens (typography, spacing, accessible color contrast, dark/light harmony) matching PIXIR identity. *(Done 2027-01-01: `web/public/styles.css`.)*
+- [x] **Hour 3:** Build responsive shell: collapsible sidebar (New Chat + History list), main thread area, bottom composer, honest subtle status pill ("Experimental 4.18M SLM · Free Tier"). *(Done 2027-01-01: `web/public/index.html` + CSP meta policy.)*
+- [x] **Hour 4:** Write & run `web/__tests__/layout.test.*` (renders shell cleanly, mobile toggle works, zero console errors/warnings, accessible labels present). *(Done 2027-01-01: `7 passed` in `web/__tests__`!)*
+- [x] **Hour 5:** Append `web/` shell entry to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0053`.)*
 
 ### Day 38 — Streaming Chat Composer & Error States *(2027-02-07)*
-- [ ] **Hour 1:** Build typed API client + resilient SSE stream parser handling split TCP chunks, `sources`, `token`, `done`, `error` events, and `AbortController` stop.
-- [ ] **Hour 2:** Wire composer: text input (`Enter` send, `Shift+Enter` newline), Send button (disabled when empty/streaming), Stop button during generation.
-- [ ] **Hour 3:** Build friendly error & offline states (inference host resting `503`, rate limit `429`, Retry button preserving draft).
-- [ ] **Hour 4:** Write & run `web/__tests__/sse_and_composer.test.*` (split-chunk SSE reassembly, Stop cancels stream, offline `503` shows banner & Retry, Enter/Shift+Enter behavior).
-- [ ] **Hour 5:** Append API client & composer entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Build typed API client + resilient SSE stream parser handling split TCP chunks, `sources`, `token`, `done`, `error` events, and `AbortController` stop. *(Done 2027-01-01: `sse.js` + `api.js`.)*
+- [x] **Hour 2:** Wire composer: text input (`Enter` send, `Shift+Enter` newline), Send button (disabled when empty/streaming), Stop button during generation. *(Done 2027-01-01: `app.js`.)*
+- [x] **Hour 3:** Build friendly error & offline states (inference host resting `503`, rate limit `429`, Retry button preserving draft). *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `web/__tests__/sse_and_composer.test.*` (split-chunk SSE reassembly, Stop cancels stream, offline `503` shows banner & Retry, Enter/Shift+Enter behavior). *(Done 2027-01-01: `7 passed`!)*
+- [x] **Hour 5:** Append API client & composer entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0053`.)*
 
 ### Day 39 — History, Copy, Regenerate & Quick Task Chips *(2027-02-08)*
-- [ ] **Hour 1:** Implement client-side conversation history store (`localStorage` with schema version & corrupt-JSON guard; future DB adapter seam).
-- [ ] **Hour 2:** Wire New Conversation, switch conversation, delete conversation, auto-title from first prompt.
-- [ ] **Hour 3:** Implement Copy Response (clipboard feedback toast), Regenerate Response, and subtle starter chips ("Fix grammar", "Rewrite message", "Simple explanation").
-- [ ] **Hour 4:** Write & run `web/__tests__/history_actions.test.*` (persist/reload history, corrupt storage recovery, Copy writes exact text, Regenerate replaces last assistant reply cleanly).
-- [ ] **Hour 5:** Append history & actions entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement client-side conversation history store (`localStorage` with schema version & corrupt-JSON guard; future DB adapter seam). *(Done 2027-01-01: `history.js`.)*
+- [x] **Hour 2:** Wire New Conversation, switch conversation, delete conversation, auto-title from first prompt. *(Done 2027-01-01.)*
+- [x] **Hour 3:** Implement Copy Response (clipboard feedback toast), Regenerate Response, and subtle starter chips ("Fix grammar", "Rewrite message", "Simple explanation"). *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `web/__tests__/history_actions.test.*` (persist/reload history, corrupt storage recovery, Copy writes exact text, Regenerate replaces last assistant reply cleanly). *(Done 2027-01-01: `7 passed`!)*
+- [x] **Hour 5:** Append history & actions entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0053`.)*
 
 ### Day 40 — Web-Assisted Toggle, Citations & Safe Markdown *(2027-02-09)*
-- [ ] **Hour 1:** Add Web-Assisted Answer toggle in composer passing `web_search: true/false` to API.
-- [ ] **Hour 2:** Build collapsible Source References panel below assistant replies showing numbered title, domain, snippet, and safe external link (`target="_blank" rel="noopener noreferrer"`).
-- [ ] **Hour 3:** Add sanitized Markdown renderer (allow safe formatting/code blocks, strip raw HTML/scripts, validate URL schemes — allow `http`/`https` only!).
-- [ ] **Hour 4:** Write & run `web/__tests__/security_and_sources.test.*` (**XSS test**: `<script>`, `onerror=`, `javascript:` URLs are stripped/neutralized; citations render cleanly with `noopener noreferrer`; toggle sends correct flag).
-- [ ] **Hour 5:** Append toggle, citations & Markdown sanitizer entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Add Web-Assisted Answer toggle in composer passing `web_search: true/false` to API. *(Done 2027-01-01.)*
+- [x] **Hour 2:** Build collapsible Source References panel below assistant replies showing numbered title, domain, snippet, and safe external link (`target="_blank" rel="noopener noreferrer"`). *(Done 2027-01-01.)*
+- [x] **Hour 3:** Add sanitized Markdown renderer (allow safe formatting/code blocks, strip raw HTML/scripts, validate URL schemes — allow `http`/`https` only!). *(Done 2027-01-01: `markdown.js`.)*
+- [x] **Hour 4:** Write & run `web/__tests__/security_and_sources.test.*` (**XSS test**: `<script>`, `onerror=`, `javascript:` URLs are stripped/neutralized; citations render cleanly with `noopener noreferrer`; toggle sends correct flag). *(Done 2027-01-01: `7 passed`!)*
+- [x] **Hour 5:** Append toggle, citations & Markdown sanitizer entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0053`.)*
 
 ### Day 41 — Accessibility, Preview Deploy & **Milestone 3** *(2027-02-10)*
-- [ ] **Hour 1:** Keyboard navigation, focus management, ARIA live announcements for streaming replies, mobile viewport overflow audit (`375px`, `768px`, `1440px`).
-- [ ] **Hour 2:** Configure Cloudflare Pages preview build (zero R2, env var pointing to Worker API URL).
-- [ ] **Hour 3:** Walk through full live preview flow: direct chat, grammar fix, rewrite, web-assisted query with clickable sources, offline fallback check.
-- [ ] **Hour 4:** Run full Web + Worker + Python offline suites; fix any defect found with regression tests.
-- [ ] **Hour 5:** Append preview deploy & **M3 achievement** entry to `docs/DOCUMENTATION_LOG.md`; mark Phase 8 & **M3** complete; commit.
+- [x] **Hour 1:** Keyboard navigation, focus management, ARIA live announcements for streaming replies, mobile viewport overflow audit (`375px`, `768px`, `1440px`). *(Done 2027-01-01: CSS drawer @ `768px`, `overflow-x: hidden`, `focus-visible`, ARIA live verified by `layout.test.mjs`.)*
+- [x] **Hour 2:** Configure Cloudflare Pages preview build (zero R2, env var pointing to Worker API URL). *(Done 2027-01-01: `web/README.md` Pages config ready — zero build step, output dir `web/public`.)*
+- [ ] **Hour 3:** Walk through full live preview flow: direct chat, grammar fix, rewrite, web-assisted query with clickable sources, offline fallback check. *(Pending owner Cloudflare Pages + Worker live preview deploy / browser walkthrough!)*
+- [x] **Hour 4:** Run full Web + Worker + Python offline suites; fix any defect found with regression tests. *(Done 2027-01-01: `web` `7 passed` + `worker` `4 passed` + `node --check app.js` OK; Python `309 passed` in `#0052`!)*
+- [ ] **Hour 5:** Append preview deploy & **M3 achievement** entry to `docs/DOCUMENTATION_LOG.md`; mark Phase 8 & **M3** complete; commit. *(Code logged in Entry `#0053`; M3 tick pending live CF Pages preview check!)*
 
 ---
 
