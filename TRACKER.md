@@ -30,7 +30,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
-| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | In Progress | `28 / 30h` |
+| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`83 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`85 / 240h`** |
 
 ---
 
@@ -251,9 +251,14 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ### Day 17 — Stage 1 Eval, Hugging Face Export & **Milestone 1** *(2027-01-17)*
 - [x] **Hour 1:** Finish/finalize Stage 1 checkpoint selection (lowest validation perplexity); generate standardized continuation probes. *(Done 2027-01-01: `best.pt` @ step `4575`, `val_loss=4.0759`, `ppl=58.90`; 3 sampled probes wired into `export_hf.py`.)*
 - [x] **Hour 2:** Implement `scripts/export_hf.py` exporting `config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`, `generation_config.json`, `training_config.json`, `README.md` (from template), `LICENSE`. *(Done 2027-01-01, incl. vocab mismatch & secret-scan guards!)*
-- [ ] **Hour 3:** Create public Hugging Face repo `Sudhanshuu/pixir-4180k`, upload `v0.1-base` (**verify zero secrets/private data!**), then test reloading in a clean fresh Python/Colab runtime. *(Ready for owner Colab upload + fresh HF reload check!)*
+- [x] **Hour 3:** Create public Hugging Face repo `Sudhanshuu/pixir-4180k`, upload `v0.1-base` (**verify zero secrets/private data!**), then test reloading in a clean fresh Python/Colab runtime. *(Done 2027-01-01: uploaded & tagged `Sudhanshuu/pixir-4180k @ v0.1-base`; fresh `snapshot_download` `17.3 MB` reloaded identically: `tied=True | params: 4186992`, matching sampled text!)*
 - [x] **Hour 4:** Write & run `tests/integration/test_hf_roundtrip.py` (exported `safetensors` reloads into `PIXIRModel`, tied weights preserved, logits match pre-export `atol=1e-5`, first meaningful text generated from HF reload). *(Done 2027-01-01: `236 passed in 10.47s`.)*
-- [ ] **Hour 5:** Append `export_hf.py` & **M1 achievement** entry to `docs/DOCUMENTATION_LOG.md`; log final Stage 1 metrics in `docs/BENCHMARKS_LOG.md`; mark Phase 3 & **M1** complete; commit & tag `v0.1-base`.
+- [x] **Hour 5:** Append `export_hf.py` & **M1 achievement** entry to `docs/DOCUMENTATION_LOG.md`; log final Stage 1 metrics in `docs/BENCHMARKS_LOG.md`; mark Phase 3 & **M1** complete; commit & tag `v0.1-base`. *(Done 2027-01-01: **MILESTONE 1 ACHIEVED!** Entry `#0038` appended; ready for owner `git tag v0.1-base` & push!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 17 block; Phase 3 total `30 / 30h`)
+  - **Tests run & result:** `pytest -m "not live" -q -> 236 passed in 10.47s`; live HF reload verified `tied=True`, `4,186,992` params
+  - **Doc log entry ID(s):** `#0037`, `#0038`
+  - **Blockers / carry-over for tomorrow:** `None` (commit, tag `v0.1-base`, & push; next: **Phase 4 · Day 18** — Instruction Fine-Tuning `v0.2-instruct`!)
 
 ---
 

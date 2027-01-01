@@ -1105,3 +1105,30 @@
   - Result: **`236 passed in 10.47s`** (exit code `0`).
 - **Follow-ups / Known Limitations:**
   - Owner to push Day 17, export + upload `v0.1-base` to `Sudhanshuu/pixir-4180k` via Colab Secrets (`HF_TOKEN`), and verify fresh `snapshot_download` reload — then close **Phase 3 & Milestone 1 (`30 / 30h`)** and tag `v0.1-base`!
+
+
+---
+
+### Entry #0038 — Achieve **Milestone 1** (`Sudhanshuu/pixir-4180k @ v0.1-base`) & Close Phase 3 (`30 / 30h`)
+- **Date / Time:** 2027-01-01 17:03 (+05:30)
+- **Schedule Slot:** Phase 3 · Day 17 · Hours 3 & 5 (**Milestone 1**)
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0036, #0037`
+- **Files & Symbols Touched:**
+  - `docs/BENCHMARKS_LOG.md` — appended `m1-hf-release` row confirming public HF `v0.1-base` release
+  - `TRACKER.md` — ticked Day 17 Hours 3 & 5; marked `Phase 3` `Complete` (`30 / 30h`, `TOTAL`: `85 / 240h`); added Day 17 Sign-Off Note
+  - *(Public Hugging Face Hub)* `https://huggingface.co/Sudhanshuu/pixir-4180k` (tag `v0.1-base`, 8 exported files, `17.3 MB` total)
+- **What Was Added / Changed:**
+  - Uploaded and tagged **`Sudhanshuu/pixir-4180k @ v0.1-base`** on public Hugging Face Hub with zero secrets or private data, verified fresh reload via `snapshot_download`, and closed **Phase 3 (`30 / 30h`) / Milestone 1**.
+- **Why It Was Added / Changed:**
+  - Complete **M1 Exit Criteria** in `PLAN.md`: pretrained from scratch (`PIXIR-4180K`, no pretrained foundation weights), generates meaningful English text, exported as `model.safetensors` + tokenizer to public Hugging Face Hub, and reloaded cleanly with exact tied weights and matching generation output.
+- **How It Works (Verified HF Release Facts):**
+  - Exported bundle: `config.json`, `model.safetensors` (non-duplicated tied weights), `tokenizer.json`, `tokenizer_config.json`, `generation_config.json`, `training_config.json`, `README.md`, `LICENSE`.
+  - Fresh `snapshot_download("Sudhanshuu/pixir-4180k", revision="v0.1-base")`: `17.3 MB` fetched in `~1s` (`16.4 MB` weights @ `21.5 MB/s`), `HF reload OK | tied=True | params: 4186992`.
+  - Sampled output matched pre-upload probe deterministically (`seed=42`): `"The sun rises in the Playan, and there are few kinds of hot dust that make it very difficult..."`.
+  - Note: base model exhibits fluent syntax, punctuation, contractions, and paragraph structure, with small-model factual hallucination (expected for a 4.18M base checkpoint prior to SFT & `PIXIR Search` RAG).
+- **Tests Written & Verification:**
+  - `N/A — docs/Milestone 1 closeout` (`tests/integration/test_hf_roundtrip.py` & full offline suite verified green in Entry `#0037`: `236 passed in 10.47s`).
+- **Follow-ups / Known Limitations:**
+  - Commit closeout edits, create and push Git tag `v0.1-base`.
+  - Next: **Phase 4 — Instruction Fine-Tuning & Evaluation (Days 18–21 · 20h → `v0.2-instruct`)** starting at **Day 18**: curate strictly separate licensed instruction dataset, implement `sft_prepare.py` & `scripts/check_split_overlap.py`.

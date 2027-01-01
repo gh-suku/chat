@@ -28,6 +28,7 @@
 | *(Phase 3)* | — | Pretrain | — | Colab GPU | — | — | — | — | — | — | — | First entry expected Day 15–17 |
 | `pretrain-dryrun-01` | 2027-01-01 | Pretrain (drill) | `HEAD` (Day 15) | Colab Tesla T4 (`fp16`) | `pretrain_fineweb_v1` | `100` steps / `1.64M` toks | `9.0426 → 6.7006` | `6.7075` | `818.52` | — | — | Smooth `50→51` resume after restart; `~63k tok/s` (`#0035`) |
 | `pretrain-v1-base` | 2027-01-01 | Stage 1 Pretrain (`v0.1-base`) | Day 16 (hash `4c68278a1604`) | Colab Tesla T4 (`fp16`) | `fineweb-edu` `sample-10BT` (`ODC-By v1.0`, `train.bin` `74.96M` / `val.bin` `3.95M`) | `4,575` steps / `74,956,800` toks | `9.0507 → 4.0792` | **`4.0759`** | **`58.90`** | — | Greedy loop (expected pre-sampling) | `21m 41s` @ `~61k tok/s`; zero NaNs; monotonic val drop (`#0036`) |
+| `m1-hf-release` | 2027-01-01 | **M1 HF Release (`v0.1-base`)** | `Sudhanshuu/pixir-4180k @ v0.1-base` | Colab Tesla T4 | Exported bundle (`8` files, `17.3 MB`) | `4,575` / `74.96M` toks | `4.0792` | **`4.0759`** | **`58.90`** | — | Sampled probes clean (`temp=0.8, top_p=0.9, rep=1.15`) | Fresh `snapshot_download` reload OK, `tied=True`, `4,186,992` params (`#0038`) |
 
 ---
 
