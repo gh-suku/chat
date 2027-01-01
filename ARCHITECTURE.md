@@ -32,9 +32,9 @@ PIXIR is divided into four decoupled components so the small 4.18M conversationa
 
 > Original inspiration reference kept intact: [sml archi.jpg](sml%20archi.jpg). Our upgraded diagram above removes external brand logos, adds **RoPE inside Q/K projections**, adds **tied input/output embeddings**, and annotates the exact `PIXIR-4180K` dimensions.
 
-### 2.1 Hyperparameter Specification (Provisional)
+### 2.1 Hyperparameter Specification (Locked — ADR-007)
 
-| Parameter | Provisional Value | Notes |
+| Parameter | Locked Value | Notes |
 | :--- | :--- | :--- |
 | Architecture | Decoder-only Transformer | GPT-family inspired, Pre-LayerNorm |
 | Target parameter count | ~4.18 million | Tuned & locked in Phase 2 (`scripts/count_params.py`) |
@@ -43,7 +43,7 @@ PIXIR is divided into four decoupled components so the small 4.18M conversationa
 | Transformer blocks (`n_layers`) | `6` | Stacked identically |
 | Attention heads (`n_heads`) | `6` | `d_head = d_model / n_heads = 32` |
 | Head dimension (`d_head`) | `32` | Even dimension required for RoPE pair rotation |
-| Feed-forward dim (`d_ff`) | `736` (provisional) | See verified parameter audit in §2.2 |
+| Feed-forward dim (`d_ff`) | `744` (**Locked**, ADR-007) | Exact total = `4,186,992` params (mult of 8; see §2.2) |
 | Context window (`max_seq_len`) | `512` tokens | Fixed initial window |
 | Positional encoding | RoPE | Applied to `Q` and `K` only; **0 trainable params** |
 | Normalization | LayerNorm (Pre-Norm) | Before Attention, before FFN, plus final `ln_f` |
@@ -67,7 +67,7 @@ Because [Context.txt](Context.txt) flags these hyperparameters as provisional, t
 | `d_ff=752`, Linear bias=False, LN bias=True *(mult of 16)* | 1,572,864 | 147,456 | 288,768 | 768 | 2,621,952 | 384 | **4,195,200** (tensor-core neat) |
 | *Comparison: Untied `d_ff=736`, bias=True* | 1,572,864 | 148,224 | 283,552 | 768 | 2,595,264 | 384 | **5,741,376** (+1.57M) |
 
-> **Decision checkpoint (Phase 2, Day 6):** `scripts/count_params.py` will run against the live PyTorch `PIXIRModel` and lock whether we keep `d_ff=736` (`4,168,512`), bump to `d_ff=741` (`4,180,062`), or choose hardware-aligned `d_ff=744` (`4,186,992`). Note: **Tying embeddings saves 1,572,864 parameters (~27.4% of an untied model!)** — critical for a small model.
+> **Locked decision (Phase 2, Day 6 — ADR-007):** Live `scripts/count_params.py` verified and locked **`d_ff=744`**, Linear+LN bias, tied embeddings = **`4,186,992` trainable params** (hash `4c68278a1604`). **Tying embeddings saves 1,572,864 parameters (~27.3% vs untied `d_ff=736`)** — critical for a small model.
 
 ---
 

@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from safetensors.torch import load_file as safetensors_load_file
+from safetensors.torch import save_file as safetensors_save_file
 
 from pixir.model.attention import PastKV
 from pixir.model.block import DecoderBlock
@@ -127,3 +132,103 @@ class PIXIRModel(nn.Module):
         if use_cache:
             return logits, loss, present_kvs
         return logits, loss
+
+    @classmethod
+    def from_config(cls, config: PIXIRConfig) -> PIXIRModel:
+        """Instantiate a fresh ``PIXIRModel`` from a ``PIXIRConfig``."""
+        return cls(config)
+
+    def dedup_state_dict(self, *, dtype: torch.dtype | None = None) -> dict[str, torch.Tensor]:
+        """Return a safetensors-safe state dict without duplicating tied weights."""
+        state: dict[str, torch.Tensor] = {}
+        for name, tensor in self.state_dict().items():
+            # Omit tied alias so safetensors neither errors on shared memory nor bloats the file.
+            if self.config.tie_embeddings and name == "lm_head.weight":
+                continue
+            out = tensor.detach().cpu()
+            if dtype is not None and out.is_floating_point():
+                out = out.to(dtype=dtype)
+            state[name] = out.contiguous()
+        return state
+
+    def save_pretrained_like(
+        self,
+        output_dir: str | Path,
+        *,
+        dtype: torch.dtype | None = None,
+    ) -> dict[str, str]:
+        """Atomically save ``model.safetensors`` and ``config.json`` without tied-weight bloat."""
+        out_dir = Path(output_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+
+        weights_path = out_dir / "model.safetensors"
+        weights_tmp = out_dir / "model.safetensors.tmp"
+        safetensors_save_file(self.dedup_state_dict(dtype=dtype), str(weights_tmp))
+        weights_tmp.replace(weights_path)
+
+        cfg_payload: dict[str, Any] = self.config.to_dict()
+        cfg_payload["config_hash"] = self.config.config_hash()
+        cfg_payload["total_trainable_params"] = self.config.expected_param_breakdown()[
+            "total_trainable"
+        ]
+
+        cfg_path = out_dir / "config.json"
+        cfg_tmp = out_dir / "config.json.tmp"
+        cfg_tmp.write_text(
+            json.dumps(cfg_payload, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        cfg_tmp.replace(cfg_path)
+
+        return {
+            "model_safetensors": str(weights_path),
+            "config_json": str(cfg_path),
+        }
+
+    @classmethod
+    def load_pretrained_like(
+        cls,
+        model_dir: str | Path,
+        *,
+        device: str | torch.device = "cpu",
+        dtype: torch.dtype | None = None,
+    ) -> PIXIRModel:
+        """Load ``model.safetensors`` and ``config.json`` while restoring tied embeddings."""
+        directory = Path(model_dir)
+        cfg_path = directory / "config.json"
+        weights_path = directory / "model.safetensors"
+        if not cfg_path.is_file():
+            raise FileNotFoundError(f"Missing model config: {cfg_path}")
+        if not weights_path.is_file():
+            raise FileNotFoundError(f"Missing model weights: {weights_path}")
+
+        raw_cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        if not isinstance(raw_cfg, dict):
+            raise ValueError(f"config.json in {directory} must be a JSON object.")
+        raw_cfg.pop("config_hash", None)
+        raw_cfg.pop("total_trainable_params", None)
+        config = PIXIRConfig.from_dict(raw_cfg)
+
+        model = cls.from_config(config)
+        state = safetensors_load_file(str(weights_path), device="cpu")
+
+        if config.tie_embeddings:
+            incompatible = model.load_state_dict(state, strict=False)
+            if incompatible.unexpected_keys:
+                raise ValueError(
+                    f"Unexpected keys in {weights_path}: {incompatible.unexpected_keys}"
+                )
+            if incompatible.missing_keys != ["lm_head.weight"]:
+                raise ValueError(
+                    f"Expected only ['lm_head.weight'] missing for tied model, "
+                    f"got {incompatible.missing_keys}."
+                )
+            model.lm_head.weight = model.tok_emb.weight
+        else:
+            model.load_state_dict(state, strict=True)
+
+        if dtype is not None:
+            model = model.to(device=device, dtype=dtype)
+        else:
+            model = model.to(device=device)
+        return model

@@ -29,7 +29,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
-| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | In Progress | `25 / 30h` |
+| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | In Progress | `29 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`50 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`54 / 240h`** |
 
 ---
 
@@ -173,10 +173,10 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (next: Day 11 Phase 2 audit, `safetensors` helpers, memory profiler, & **live Colab T4 GPU check!**)
 
 ### Day 11 — Architecture Audit, Edge Cases & Phase 2 Regression *(2027-01-11)*
-- [ ] **Hour 1:** Test edge shapes: `T=1`, `T=512`, `T=513` (must raise clear error), `B=1`, `B=8`, CPU & Colab GPU (if available).
-- [ ] **Hour 2:** Implement clean `save_pretrained_like` / `from_config` state-dict helpers ensuring tied weights serialize/reload without duplicate bloat (`safetensors` compatibility check).
-- [ ] **Hour 3:** Add activation/parameter memory estimator utility in `scripts/profile_model.py` and document forward/backward RAM requirements for Colab T4/CPU.
-- [ ] **Hour 4:** Write & run `tests/unit/test_model_edges.py` + run **entire** `pytest tests/unit -q` suite. Fix any edge bug with regression tests.
+- [x] **Hour 1:** Test edge shapes: `T=1`, `T=512`, `T=513` (must raise clear error), `B=1`, `B=8`, CPU & Colab GPU (if available). *(CPU done 2027-01-01: all 4 shapes + `T=513` error verified; Colab T4 GPU check ready for owner below!)*
+- [x] **Hour 2:** Implement clean `save_pretrained_like` / `from_config` state-dict helpers ensuring tied weights serialize/reload without duplicate bloat (`safetensors` compatibility check). *(Done 2027-01-01: deduped `model.safetensors`, exact `torch.equal` reload, FP16 < 9 MB.)*
+- [x] **Hour 3:** Add activation/parameter memory estimator utility in `scripts/profile_model.py` and document forward/backward RAM requirements for Colab T4/CPU. *(Done 2027-01-01: `B=16, T=512` AMP ~`1.02 GiB`, FP32 ~`2.00 GiB` vs 14.9 GiB T4 VRAM.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_model_edges.py` + run **entire** `pytest tests/unit -q` suite. Fix any edge bug with regression tests. *(Done 2027-01-01: `199 passed in 8.62s` across `tests/unit`.)*
 - [ ] **Hour 5:** Append Day 11 entries to `docs/DOCUMENTATION_LOG.md`; update `ARCHITECTURE.md` if locked `d_ff` differed from provisional `736`; mark Phase 2 complete; commit.
 
 ---

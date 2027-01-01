@@ -808,3 +808,33 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Day 10 to `origin/main`.
   - Next: **Phase 2 · Day 11** — edge cases (`T=1, 512, 513`), `safetensors` tied-weight save/reload helpers, `scripts/profile_model.py`, `ARCHITECTURE.md` update (`736` → `744`), **live Colab T4 GPU verification**, and closing out **Phase 2 (`30 / 30h`)**!
+
+
+---
+
+### Entry #0028 — Add `safetensors` Tied-Weight Helpers, Memory Profiler, `ARCHITECTURE.md` Lock & Edge Tests
+- **Date / Time:** 2027-01-01 15:56 (+05:30)
+- **Schedule Slot:** Phase 2 · Day 11 · Hours 1–4
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0023, #0027`
+- **Files & Symbols Touched:**
+  - `src/pixir/model/transformer.py` — added `PIXIRModel.from_config`, `dedup_state_dict`, `save_pretrained_like`, `load_pretrained_like`
+  - `scripts/profile_model.py` — `estimate_memory`, `format_profile_table`, `run_live_probe`, `main`
+  - `tests/unit/test_model_edges.py` — 9 test cases covering edge shapes (`B=1,8`, `T=1,32,512`), `T=0`/`T=513` errors, tied-weight `safetensors` non-duplication & exact `torch.equal` reload, `FP16` export, missing/unexpected key rejection, untied round-trip, and profiler CLI
+  - `ARCHITECTURE.md` — updated §2.1 & §2.2 note from provisional `d_ff=736` to locked `d_ff=744` (`4,186,992` params, ADR-007)
+  - `TRACKER.md` — ticked Day 11 Hours 1–4 (`Phase 2`: `29 / 30h`, `TOTAL`: `54 / 240h`)
+- **What Was Added / Changed:**
+  - Added atomic `safetensors` save/load helpers that omit the tied `lm_head.weight` alias on write and re-tie `model.lm_head.weight = model.tok_emb.weight` after validating only `["lm_head.weight"]` is missing on load.
+  - Added analytical + live memory estimator (`scripts/profile_model.py`) confirming `PIXIR-4180K` fits effortlessly in Colab T4 VRAM (~`1.02 GiB` AMP / ~`2.00 GiB` FP32 even at `B=16, T=512`).
+  - Updated `ARCHITECTURE.md` to reflect ADR-007 locked hyperparameters while preserving all historical comparison rows.
+- **Why It Was Added / Changed:**
+  - Prevent `safetensors` shared-memory errors and `+27.3%` duplicate file bloat during Phase 3 Drive checkpointing and Hugging Face export, and complete the Phase 2 edge-case & regression audit.
+- **How It Works:**
+  - `dedup_state_dict(dtype=None)` detaches to CPU, drops `"lm_head.weight"` when `tie_embeddings=True`, casts floating tensors if requested, and ensures `.contiguous()`.
+  - `save_pretrained_like()` writes `model.safetensors` (`~16.75 MB` FP32 / `~8.37 MB` FP16) + `config.json` (including `config_hash` & `total_trainable_params`) atomically via `.tmp` + `replace`.
+  - `load_pretrained_like()` strips metadata fields, instantiates `PIXIRModel`, checks `unexpected_keys == []` and `missing_keys == ["lm_head.weight"]` (tied) or `strict=True` (untied), re-ties the pointer, and moves to `(device, dtype)`.
+- **Tests Written & Verification:**
+  - Live CPU probe: `.\.venv\Scripts\python.exe scripts/profile_model.py --config configs/model_4180k.yaml --run-live --device cpu` → `4 shapes PASSED` (`(1,1)`, `(1,512)`, `(8,1)`, `(8,512)`).
+  - Full unit suite: `.\.venv\Scripts\python.exe -m pytest tests/unit -q` → **`199 passed in 8.62s`** (exit code `0`).
+- **Follow-ups / Known Limitations:**
+  - Owner to push Day 11 and run the Colab T4 GPU check (`count_params.py`, `profile_model.py --run-live --device cuda`, `overfit_one_batch.py`, `pytest tests/unit -q`), then close out **Day 11 Hour 5** (`Phase 2 Complete`, `30 / 30h`) and begin **Phase 3 — Pretraining Pipeline & Foundation Training**!
