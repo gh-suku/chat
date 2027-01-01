@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import torch
 import torch.nn as nn
 
 from pixir.model.attention import CausalSelfAttention, PastKV
 from pixir.model.config import PIXIRConfig
 from pixir.model.ffn import FeedForward
+
+if TYPE_CHECKING:
+    from pixir.inference.kv_cache import KVCache
 
 
 class DecoderBlock(nn.Module):
@@ -40,6 +45,8 @@ class DecoderBlock(nn.Module):
         *,
         past_kv: PastKV | None = None,
         use_cache: bool = False,
+        kv_cache: KVCache | None = None,
+        layer_idx: int | None = None,
     ) -> torch.Tensor | tuple[torch.Tensor, PastKV]:
         """Transform hidden states ``[B, T, d_model]`` through attention and FFN residuals."""
         if x.ndim != 3 or x.shape[-1] != self.d_model:
@@ -49,12 +56,16 @@ class DecoderBlock(nn.Module):
 
         norm1 = self.ln1(x)
         if use_cache:
-            attn_out, present_kv = self.attn(norm1, past_kv=past_kv, use_cache=True)
+            attn_out, present_kv = self.attn(
+                norm1, past_kv=past_kv, use_cache=True, kv_cache=kv_cache, layer_idx=layer_idx
+            )
             x = x + attn_out
             x = x + self.ffn(self.ln2(x))
             return x, present_kv
 
-        attn_out = self.attn(norm1, past_kv=past_kv, use_cache=False)
+        attn_out = self.attn(
+            norm1, past_kv=past_kv, use_cache=False, kv_cache=kv_cache, layer_idx=layer_idx
+        )
         x = x + attn_out
         x = x + self.ffn(self.ln2(x))
         return x

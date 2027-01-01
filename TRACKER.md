@@ -32,13 +32,13 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Complete | `30 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Complete | `20 / 20h` |
-| **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | In Progress | `5 / 25h` |
+| **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | In Progress | `15 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`110 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`120 / 240h`** |
 
 ---
 
@@ -329,18 +329,28 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (next: **Day 23** `src/pixir/inference/kv_cache.py` pre-allocated `[B, n_heads, max_seq_len, d_head]` buffers!)
 
 ### Day 23 — KV Cache Design & Tensor Allocation *(2027-01-23)*
-- [ ] **Hour 1:** Design `src/pixir/inference/kv_cache.py` (`KVCache` storing `[B, n_heads, max_seq_len, d_head]` pre-allocated buffers per layer + write cursor `seq_len` — matching exact verified `2.25 MiB @ FP16` / `4.50 MiB @ FP32` budget!).
-- [ ] **Hour 2:** Implement `update(layer_idx, new_k, new_v)`, `get(layer_idx)`, `reset()`, `byte_size()`, and overflow check.
-- [ ] **Hour 3:** Trace prefill (`seq_len=0, T=prompt_len`) vs single-token decode (`seq_len=cursor, T=1`) index updates carefully.
-- [ ] **Hour 4:** Write & run `tests/unit/test_kv_cache.py` (exact tensor shapes, `byte_size()` matches formula `2*L*H*D*max_T*bytes`, incremental appends match full concat, `reset()` zeros cursor, overflow raises clear error).
-- [ ] **Hour 5:** Append `kv_cache.py` entry to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Design `src/pixir/inference/kv_cache.py` (`KVCache` storing `[B, n_heads, max_seq_len, d_head]` pre-allocated buffers per layer + write cursor `seq_len` — matching exact verified `2.25 MiB @ FP16` / `4.50 MiB @ FP32` budget!). *(Done 2027-01-01: per-layer `_layer_lens` cursors + sync check.)*
+- [x] **Hour 2:** Implement `update(layer_idx, new_k, new_v)`, `get(layer_idx)`, `reset()`, `byte_size()`, and overflow check. *(Done 2027-01-01: exact `4,718,592 B` FP32 / `2,359,296 B` FP16 verified!)*
+- [x] **Hour 3:** Trace prefill (`seq_len=0, T=prompt_len`) vs single-token decode (`seq_len=cursor, T=1`) index updates carefully. *(Done 2027-01-01: RoPE rotates at `past_len` before in-place slice write.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_kv_cache.py` (exact tensor shapes, `byte_size()` matches formula `2*L*H*D*max_T*bytes`, incremental appends match full concat, `reset()` zeros cursor, overflow raises clear error). *(Done 2027-01-01: `274 passed in 12.57s` across full offline suite!)*
+- [x] **Hour 5:** Append `kv_cache.py` entry to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0048`!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 23 block; Phase 5 `10 / 25h`)
+  - **Tests run & result:** `pytest -m "not live" -q -> 274 passed in 12.57s`
+  - **Doc log entry ID(s):** `#0048`
+  - **Blockers / carry-over for tomorrow:** `None`
 
 ### Day 24 — Integrate KV Cache Into Attention & Model *(2027-01-24)*
-- [ ] **Hour 1:** Wire `kv_cache` through `CausalSelfAttention.forward` (apply RoPE at `position_offset = kv_cache.seq_len`, append new K/V, attend query over `0 .. past + T - 1` with shifted causal mask!).
-- [ ] **Hour 2:** Wire `kv_cache` through `DecoderBlock` and `PIXIRModel.forward(..., kv_cache=None)`, plus `generate_cached()` in `generator.py`.
-- [ ] **Hour 3:** Debug any subtle offset/mask mismatches between prefill and decode until FP32 outputs match numerically to machine tolerance!
-- [ ] **Hour 4:** Write & run `tests/unit/test_kv_equivalence.py` (**critical test**: compare cached prefill+decode logits step-by-step against full uncached recompute across `B=1,2`, varying prompt lengths, `T=1`, `max_abs_diff < 1e-4` FP32; identical greedy output sequence!).
-- [ ] **Hour 5:** Append KV-cache integration entries (`Updates` referencing earlier attention/model Entry IDs!) to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Wire `kv_cache` through `CausalSelfAttention.forward` (apply RoPE at `position_offset = kv_cache.seq_len`, append new K/V, attend query over `0 .. past + T - 1` with shifted causal mask!). *(Done 2027-01-01, preserving Phase 2 `past_kv`/`use_cache` hook.)*
+- [x] **Hour 2:** Wire `kv_cache` through `DecoderBlock` and `PIXIRModel.forward(..., kv_cache=None)`, plus `generate_cached()` in `generator.py`. *(Done 2027-01-01, incl. `stream_generate_cached` / `stream_generate_cached_tokens`.)*
+- [x] **Hour 3:** Debug any subtle offset/mask mismatches between prefill and decode until FP32 outputs match numerically to machine tolerance! *(Done 2027-01-01: full `PIXIR-4180K` `max_abs_diff = 1.132e-06` on first try!)*
+- [x] **Hour 4:** Write & run `tests/unit/test_kv_equivalence.py` (**critical test**: compare cached prefill+decode logits step-by-step against full uncached recompute across `B=1,2`, varying prompt lengths, `T=1`, `max_abs_diff < 1e-4` FP32; identical greedy output sequence!). *(Done 2027-01-01: `274 passed in 12.57s`!)*
+- [x] **Hour 5:** Append KV-cache integration entries (`Updates` referencing earlier attention/model Entry IDs!) to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0048` updating `#0025`, `#0026`, `#0027`, `#0047`; next: **Day 25** eviction + benchmarks!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 24 block; Phase 5 `15 / 25h`, **50% total: `120 / 240h`!**)
+  - **Tests run & result:** `pytest -m "not live" -q -> 274 passed in 12.57s`; full `PIXIR-4180K` FP32 `max_abs_diff = 1.132e-06`
+  - **Doc log entry ID(s):** `#0048`
+  - **Blockers / carry-over for tomorrow:** `None` (next: **Day 25** eviction policy + `benchmark.py` Baseline vs KV-Cache CPU & Colab T4!)
 
 ### Day 25 — Eviction Policy, Memory Profiling & Latency Benchmarks *(2027-01-25)*
 - [ ] **Hour 1:** Add safe context-window overflow policy (sliding window or clean stop/truncate when reaching `512` tokens — remembering KV cache does **not** extend max context!).

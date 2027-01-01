@@ -1421,6 +1421,40 @@
   - Next: **Phase 5 · Day 23** — `src/pixir/inference/kv_cache.py` pre-allocated `[B, n_heads, max_seq_len, d_head]` KV-cache buffers matching the verified `2.25 MiB @ FP16` / `4.50 MiB @ FP32` budget, followed by Day 24 model wiring & exact logit equivalence (`max_abs_diff < 1e-4` FP32).
 
 
+---
+
+### Entry #0048 — Implement Pre-Allocated `KVCache` & Wire Into `PIXIRModel` (`max_abs_diff = 1.132e-06`)
+- **Date / Time:** 2027-01-01 17:58 (+05:30)
+- **Schedule Slot:** Phase 5 · Days 23–24 · Hours 1–5 (**50% Build Mark: `120 / 240h`!**)
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0025, #0026, #0027, #0047`
+- **Files & Symbols Touched:**
+  - `src/pixir/inference/kv_cache.py` — `KVCache` (`from_config`, `layer_seq_len`, `seq_len`, `remaining`, `byte_size`, `expected_byte_size`, `update`, `get`, `reset`)
+  - `src/pixir/model/attention.py` — `CausalSelfAttention.forward` (added `kv_cache`, `layer_idx`; keeps `past_kv`/`use_cache` backward compatible)
+  - `src/pixir/model/block.py` — `DecoderBlock.forward` (forwards `kv_cache`, `layer_idx`)
+  - `src/pixir/model/transformer.py` — `PIXIRModel.forward` (forwards `kv_cache` + `layer_idx` across all `n_layers`, rejects mixing `kv_cache` with `past_kvs`/`use_cache`)
+  - `src/pixir/inference/generator.py` — `stream_generate_cached_tokens`, `stream_generate_cached`, `generate_cached`
+  - `tests/unit/test_kv_cache.py` — 3 unit tests (exact `4.50 MiB` FP32 / `2.25 MiB` FP16 / `18.0 MiB` `B=8` budgets, incremental update == concat, out-of-sync check, `reset()`, overflow non-mutation, shape/bounds validation)
+  - `tests/unit/test_kv_equivalence.py` — 5 tests verifying step-by-step prefill+decode FP32 logits match uncached recompute (`max_abs_diff < 1e-4` across `(B=1,P=1)`, `(B=1,P=7)`, `(B=2,P=5)`, `(B=2,P=12)`), exact cached == uncached == streamed generation, and mixed-flag rejection
+  - `TRACKER.md` — closed Days 23 & 24 (`Phase 5`: `15 / 25h`, `TOTAL`: `120 / 240h`)
+- **What Was Added / Changed:**
+  - Built true pre-allocated zero-concatenation KV caching storing `[B, n_heads, max_seq_len, d_head]` tensors per layer with per-layer write cursors (`_layer_lens`) so every layer reads its own `past_len` cleanly before advancing.
+  - Integrated `kv_cache` through `CausalSelfAttention`, `DecoderBlock`, `PIXIRModel`, and added `generate_cached()` / `stream_generate_cached()`.
+- **Why It Was Added / Changed:**
+  - Eliminate redundant `O(T^2)` K/V recomputation and `torch.cat` allocations during autoregressive decoding while preserving exact mathematical equivalence against the Phase 2 baseline. (Note: KV caching speeds decode compute; it does **not** extend the `512`-token context window.)
+- **How It Works:**
+  - In `CausalSelfAttention.forward`, when `kv_cache` is supplied: `past_len = kv_cache.layer_seq_len(layer_idx)` → RoPE rotates `Q` and `K` at `position_offset=past_len` (`V` unrotated) → `kv_cache.update(layer_idx, k, v)` copies into slice `[:, :, past_len:past_len+T, :]` and returns views `[:, :, :past_len+T, :]` → shifted causal mask attends over `0 .. past_len + T - 1`.
+  - Exact live `PIXIR-4180K` (`d_ff=744`, `6L/6H/32D`, `512` ctx, `B=1`) verification: `max_abs_diff = 1.132e-06` (88× tighter than `1e-4` gate) and `byte_size() = 4,718,592` B (`4.50 MiB` FP32).
+  - Fixed one minor test regex in `tests/unit/test_kv_cache.py:90` (`match="Expected \[1, 2, T, 4\]"` instead of `"shape"`).
+- **Tests Written & Verification:**
+  - Files: `tests/unit/test_kv_cache.py`, `tests/unit/test_kv_equivalence.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`274 passed in 12.57s`** (exit code `0`) — 266 existing + 8 new KV-cache tests.
+- **Follow-ups / Known Limitations:**
+  - Next: **Phase 5 · Day 25** — context-window overflow/eviction guard, `src/pixir/inference/benchmark.py` (No-Cache vs KV-Cache `TTFT`, `tok/s`, `prefill ms`, `decode ms/tok`, `cache RAM`, `peak RAM/VRAM`) + CPU & Colab T4 benchmark runs logged in `docs/BENCHMARKS_LOG.md`!
+
+
+
 
 
 

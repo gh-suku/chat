@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import math
 
+from typing import TYPE_CHECKING
+
 import torch
 import torch.nn as nn
 
 from pixir.model.config import PIXIRConfig
 from pixir.model.rope import RotaryEmbedding
+
+if TYPE_CHECKING:
+    from pixir.inference.kv_cache import KVCache
 
 PastKV = tuple[torch.Tensor, torch.Tensor]
 
@@ -77,16 +82,21 @@ class CausalSelfAttention(nn.Module):
         *,
         past_kv: PastKV | None = None,
         use_cache: bool = False,
+        kv_cache: KVCache | None = None,
+        layer_idx: int | None = None,
         return_attn_weights: bool = False,
     ) -> torch.Tensor | tuple[torch.Tensor, ...]:
         """Run causal multi-head self-attention on hidden states ``[B, T, d_model]``.
 
-        Return values:
-            - Default (``use_cache=False, return_attn_weights=False``): ``out``
-            - ``use_cache=True, return_attn_weights=False``: ``(out, (k, v))``
-            - ``use_cache=False, return_attn_weights=True``: ``(out, attn_weights)``
-            - ``use_cache=True, return_attn_weights=True``: ``(out, (k, v), attn_weights)``
+        Supports either the Phase 2 functional ``past_kv`` / ``use_cache`` interface
+        or the Phase 5 pre-allocated ``kv_cache`` (requires ``layer_idx``).
         """
+        if kv_cache is not None:
+            if past_kv is not None or use_cache:
+                raise ValueError("Pass either kv_cache or past_kv/use_cache, not both.")
+            if layer_idx is None:
+                raise ValueError("layer_idx is required when kv_cache is provided.")
+
         if x.ndim != 3:
             raise ValueError(f"x must have shape [B, T, d_model], got {tuple(x.shape)}.")
         batch_size, seq_len, d_model = x.shape
@@ -97,7 +107,13 @@ class CausalSelfAttention(nn.Module):
         if d_model != self.d_model:
             raise ValueError(f"Expected d_model={self.d_model}, got {d_model}.")
 
-        past_len = self._validate_past_kv(past_kv, batch_size) if past_kv is not None else 0
+        if kv_cache is not None:
+            assert layer_idx is not None
+            past_len = kv_cache.layer_seq_len(layer_idx)
+        elif past_kv is not None:
+            past_len = self._validate_past_kv(past_kv, batch_size)
+        else:
+            past_len = 0
         total_kv_len = past_len + seq_len
         if total_kv_len > self.max_seq_len:
             raise ValueError(
@@ -114,8 +130,14 @@ class CausalSelfAttention(nn.Module):
         q = self.rope(q, position_offset=past_len)
         k = self.rope(k, position_offset=past_len)
 
-        # 3. Concatenate cached past K, V when decoding incrementally.
-        if past_kv is not None:
+        # 3. Update pre-allocated KVCache (zero-concat path) or functional past_kv.
+        if kv_cache is not None:
+            assert layer_idx is not None
+            k, v = kv_cache.update(layer_idx, k, v)
+            if k.dtype != q.dtype:
+                k = k.to(dtype=q.dtype)
+                v = v.to(dtype=q.dtype)
+        elif past_kv is not None:
             past_k, past_v = past_kv
             k = torch.cat((past_k, k), dim=2)
             v = torch.cat((past_v, v), dim=2)

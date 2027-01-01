@@ -6,7 +6,7 @@ import json
 import math
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import torch
 import torch.nn as nn
@@ -18,6 +18,9 @@ from pixir.model.attention import PastKV
 from pixir.model.block import DecoderBlock
 from pixir.model.config import PIXIRConfig
 from pixir.model.embeddings import TokenEmbedding
+
+if TYPE_CHECKING:
+    from pixir.inference.kv_cache import KVCache
 
 
 class PIXIRModel(nn.Module):
@@ -81,6 +84,7 @@ class PIXIRModel(nn.Module):
         targets: torch.Tensor | None = None,
         past_kvs: Sequence[PastKV | None] | None = None,
         use_cache: bool = False,
+        kv_cache: KVCache | None = None,
         ignore_index: int = -100,
     ) -> (
         tuple[torch.Tensor, torch.Tensor | None]
@@ -93,8 +97,11 @@ class PIXIRModel(nn.Module):
             targets: Optional next-token target IDs of shape ``[B, T]`` (``torch.long``).
             past_kvs: Optional per-layer cached ``(k, v)`` tuples of length ``n_layers``.
             use_cache: Return updated per-layer ``(k, v)`` tuples when True.
+            kv_cache: Optional Phase 5 pre-allocated ``KVCache`` (mutated in place).
             ignore_index: Target index ignored by cross-entropy loss (default ``-100``).
         """
+        if kv_cache is not None and (past_kvs is not None or use_cache):
+            raise ValueError("Pass either kv_cache or past_kvs/use_cache, not both.")
         if past_kvs is not None and len(past_kvs) != self.config.n_layers:
             raise ValueError(
                 f"past_kvs must have length n_layers={self.config.n_layers}, got {len(past_kvs)}."
@@ -109,7 +116,13 @@ class PIXIRModel(nn.Module):
                 x, present_kv = block(x, past_kv=layer_past, use_cache=True)
                 present_kvs.append(present_kv)
             else:
-                x = block(x, past_kv=layer_past, use_cache=False)
+                x = block(
+                    x,
+                    past_kv=layer_past,
+                    use_cache=False,
+                    kv_cache=kv_cache,
+                    layer_idx=layer_idx if kv_cache is not None else None,
+                )
 
         x = self.ln_f(x)
         logits = self.lm_head(x)  # [B, T, vocab_size]

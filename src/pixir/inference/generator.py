@@ -9,6 +9,7 @@ from typing import Literal
 
 import torch
 
+from pixir.inference.kv_cache import KVCache
 from pixir.inference.sampling import SamplingConfig, sample_next_token
 from pixir.model.transformer import PIXIRModel
 from pixir.tokenizer.pixir_tokenizer import PIXIRTokenizer
@@ -244,6 +245,197 @@ def generate(
                         break
                     seq.append(next_id)
                     generated_ids.append(next_id)
+        finally:
+            model.train(was_training)
+
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    text = tokenizer.decode(generated_ids, skip_special_tokens=True) if generated_ids else ""
+    return GenerationResult(
+        text=text,
+        token_ids=tuple(generated_ids),
+        prompt_token_count=len(prompt_ids),
+        generated_token_count=len(generated_ids),
+        stopped_reason=stopped_reason,
+        elapsed_ms=elapsed_ms,
+    )
+
+
+def stream_generate_cached_tokens(
+    model: PIXIRModel,
+    tokenizer: PIXIRTokenizer,
+    prompt: str | Sequence[int],
+    cfg: SamplingConfig | None = None,
+    *,
+    kv_cache: KVCache | None = None,
+    device: str | torch.device = "cpu",
+    cache_dtype: torch.dtype | None = None,
+    add_bos: bool = True,
+    stop_on_eos: bool = True,
+) -> Iterator[int]:
+    """KV-cached autoregressive generator (prefill once, then ``T=1`` decode steps).
+
+    Stops cleanly if ``kv_cache`` reaches ``max_seq_len`` (Day 25 adds optional
+    sliding-window eviction policy; KV caching itself never extends context past
+    ``max_seq_len``).
+    """
+    s_cfg = cfg if cfg is not None else SamplingConfig()
+    if s_cfg.max_new_tokens == 0:
+        return
+
+    dev = torch.device(device)
+    max_ctx = model.config.max_seq_len
+    prompt_ids = resolve_prompt_ids(prompt, tokenizer, max_seq_len=max_ctx, add_bos=add_bos)
+    generated: list[int] = []
+    seen_all = list(prompt_ids)
+    generator = _make_generator(s_cfg.seed)
+
+    model_dtype = next(model.parameters()).dtype
+    if kv_cache is None:
+        cache = KVCache.from_config(
+            model.config,
+            batch_size=1,
+            dtype=cache_dtype if cache_dtype is not None else model_dtype,
+            device=dev,
+        )
+    else:
+        cache = kv_cache
+        if cache.batch_size != 1:
+            raise ValueError(f"Single-prompt generation requires batch_size=1 cache, got {cache.batch_size}.")
+        cache.reset()
+
+    was_training = model.training
+    try:
+        model.eval()
+        with torch.no_grad():
+            # Prefill entire prompt in one forward pass.
+            x_prefill = torch.tensor([prompt_ids], dtype=torch.long, device=dev)
+            logits, _ = model(x_prefill, kv_cache=cache)
+            next_logits = logits[0, -1, :]
+
+            for step in range(s_cfg.max_new_tokens):
+                seen = seen_all if s_cfg.penalize_prompt else generated
+                next_id = sample_next_token(
+                    next_logits,
+                    s_cfg,
+                    seen_token_ids=seen,
+                    generator=generator,
+                )
+                if stop_on_eos and next_id == tokenizer.eos_token_id:
+                    break
+                generated.append(next_id)
+                seen_all.append(next_id)
+                yield next_id
+
+                if step + 1 >= s_cfg.max_new_tokens or cache.remaining == 0:
+                    break
+                x_step = torch.tensor([[next_id]], dtype=torch.long, device=dev)
+                logits, _ = model(x_step, kv_cache=cache)
+                next_logits = logits[0, -1, :]
+    finally:
+        model.train(was_training)
+
+
+def stream_generate_cached(
+    model: PIXIRModel,
+    tokenizer: PIXIRTokenizer,
+    prompt: str | Sequence[int],
+    cfg: SamplingConfig | None = None,
+    *,
+    kv_cache: KVCache | None = None,
+    device: str | torch.device = "cpu",
+    cache_dtype: torch.dtype | None = None,
+    add_bos: bool = True,
+    stop_on_eos: bool = True,
+) -> Iterator[str]:
+    """Yield UTF-8-safe decoded text chunks using the pre-allocated KV cache."""
+    decoder = UTF8StreamDecoder(tokenizer)
+    for token_id in stream_generate_cached_tokens(
+        model,
+        tokenizer,
+        prompt,
+        cfg,
+        kv_cache=kv_cache,
+        device=device,
+        cache_dtype=cache_dtype,
+        add_bos=add_bos,
+        stop_on_eos=stop_on_eos,
+    ):
+        chunk = decoder.push(token_id)
+        if chunk:
+            yield chunk
+    tail = decoder.flush()
+    if tail:
+        yield tail
+
+
+def generate_cached(
+    model: PIXIRModel,
+    tokenizer: PIXIRTokenizer,
+    prompt: str | Sequence[int],
+    cfg: SamplingConfig | None = None,
+    *,
+    kv_cache: KVCache | None = None,
+    device: str | torch.device = "cpu",
+    cache_dtype: torch.dtype | None = None,
+    add_bos: bool = True,
+    stop_on_eos: bool = True,
+) -> GenerationResult:
+    """Run KV-cached autoregressive generation and return structured metadata."""
+    s_cfg = cfg if cfg is not None else SamplingConfig()
+    max_ctx = model.config.max_seq_len
+    prompt_ids = resolve_prompt_ids(prompt, tokenizer, max_seq_len=max_ctx, add_bos=add_bos)
+
+    t0 = time.perf_counter()
+    generated_ids: list[int] = []
+    stopped_reason: StopReason = "max_new_tokens"
+
+    if s_cfg.max_new_tokens > 0:
+        dev = torch.device(device)
+        seen_all = list(prompt_ids)
+        generator = _make_generator(s_cfg.seed)
+        model_dtype = next(model.parameters()).dtype
+        if kv_cache is None:
+            cache = KVCache.from_config(
+                model.config,
+                batch_size=1,
+                dtype=cache_dtype if cache_dtype is not None else model_dtype,
+                device=dev,
+            )
+        else:
+            cache = kv_cache
+            if cache.batch_size != 1:
+                raise ValueError(
+                    f"Single-prompt generation requires batch_size=1 cache, got {cache.batch_size}."
+                )
+            cache.reset()
+
+        was_training = model.training
+        try:
+            model.eval()
+            with torch.no_grad():
+                x_prefill = torch.tensor([prompt_ids], dtype=torch.long, device=dev)
+                logits, _ = model(x_prefill, kv_cache=cache)
+                next_logits = logits[0, -1, :]
+
+                for step in range(s_cfg.max_new_tokens):
+                    seen = seen_all if s_cfg.penalize_prompt else generated_ids
+                    next_id = sample_next_token(
+                        next_logits,
+                        s_cfg,
+                        seen_token_ids=seen,
+                        generator=generator,
+                    )
+                    if stop_on_eos and next_id == tokenizer.eos_token_id:
+                        stopped_reason = "eos"
+                        break
+                    generated_ids.append(next_id)
+                    seen_all.append(next_id)
+
+                    if step + 1 >= s_cfg.max_new_tokens or cache.remaining == 0:
+                        break
+                    x_step = torch.tensor([[next_id]], dtype=torch.long, device=dev)
+                    logits, _ = model(x_step, kv_cache=cache)
+                    next_logits = logits[0, -1, :]
         finally:
             model.train(was_training)
 
