@@ -1,0 +1,14 @@
+# Cloudflare Worker configuration for PIXIR API router (Free Tier — NO R2 bindings!)
+name = "pixir-api-worker"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://chat.pixir.in,http://localhost:3000,http://127.0.0.1:3000"
+RATE_LIMIT_MAX_REQUESTS = "20"
+RATE_LIMIT_WINDOW_MS = "60000"
+MAX_BODY_BYTES = "32768"
+
+# Secrets (set via `wrangler secret put` — NEVER commit values!):
+# - BACKEND_URL            (HTTPS URL of separate FastAPI inference host)
+# - PIXIR_BACKEND_SECRET   (Shared secret injected as X-PIXIR-Backend-Secret)

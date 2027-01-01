@@ -34,11 +34,11 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Complete | `20 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Complete | `25 / 25h` |
 | **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Complete | `30 / 30h` |
-| **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
+| **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Complete | `20 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`160 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`180 / 240h`** |
 
 ---
 
@@ -427,32 +427,37 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 7 — `PIXIR API` & Request Router (Days 33–36 · 20 Hours)
 
 ### Day 33 — API Schemas & FastAPI Inference Server *(2027-02-02)*
-- [ ] **Hour 1:** Implement `src/pixir/api/schemas.py` (Pydantic request/response models for `/health`, `/chat`, `/chat/stream`, `/search`, `/metrics` with strict max-length limits).
-- [ ] **Hour 2:** Implement `src/pixir/api/app.py` (FastAPI server loading `PIXIREngine` on startup, exposing `/health` and `/chat`).
-- [ ] **Hour 3:** Implement `/chat/stream` using Server-Sent Events (SSE) emitting typed JSON events: `sources`, `token`, `done`, `error`.
-- [ ] **Hour 4:** Write & run `tests/unit/test_api_schemas.py` & `tests/integration/test_api_server.py` (validates empty/oversized rejection `422`, `/health` JSON shape, `/chat` response, SSE event ordering & valid `done` terminator).
-- [ ] **Hour 5:** Append `schemas.py` & `app.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/api/schemas.py` (Pydantic request/response models for `/health`, `/chat`, `/chat/stream`, `/search`, `/metrics` with strict max-length limits). *(Done 2027-01-01.)*
+- [x] **Hour 2:** Implement `src/pixir/api/app.py` (FastAPI server loading `PIXIREngine` on startup, exposing `/health` and `/chat`). *(Done 2027-01-01: `create_app` + `build_app_from_env` factory.)*
+- [x] **Hour 3:** Implement `/chat/stream` using Server-Sent Events (SSE) emitting typed JSON events: `sources`, `token`, `done`, `error`. *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_api_schemas.py` & `tests/integration/test_api_server.py` (validates empty/oversized rejection `422`, `/health` JSON shape, `/chat` response, SSE event ordering & valid `done` terminator). *(Done 2027-01-01: green in `309 passed in 19.07s`!)*
+- [x] **Hour 5:** Append `schemas.py` & `app.py` entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0052`.)*
 
 ### Day 34 — RAG Integration, Timeouts & Hardening *(2027-02-03)*
-- [ ] **Hour 1:** Implement `src/pixir/api/rag_service.py` connecting `web_search=true` requests to `PIXIR Search` + `context_builder` cleanly.
-- [ ] **Hour 2:** Add `/search` endpoint (optional gated debug), request IDs, generation timeouts, cancellation on client disconnect, safe error handler (zero raw tracebacks!).
-- [ ] **Hour 3:** Add `/metrics` aggregate counters (request count, avg TTFT/latency, active streams — zero prompt text or PII stored).
-- [ ] **Hour 4:** Write & run `tests/integration/test_api_rag.py` (mocked RAG returns sources + answer, timeout returns clean `504/503`, client error hides traceback, `/metrics` contains no prompt text).
-- [ ] **Hour 5:** Append `rag_service.py` & server hardening entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/api/rag_service.py` connecting `web_search=true` requests to `PIXIR Search` + `context_builder` cleanly. *(Done 2027-01-01.)*
+- [x] **Hour 2:** Add `/search` endpoint (optional gated debug), request IDs, generation timeouts, cancellation on client disconnect, safe error handler (zero raw tracebacks!). *(Done 2027-01-01, incl. constant-time `X-PIXIR-Backend-Secret` auth & `413` body guard.)*
+- [x] **Hour 3:** Add `/metrics` aggregate counters (request count, avg TTFT/latency, active streams — zero prompt text or PII stored). *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `tests/integration/test_api_rag.py` (mocked RAG returns sources + answer, timeout returns clean `504/503`, client error hides traceback, `/metrics` contains no prompt text). *(Done 2027-01-01: green in `309 passed in 19.07s`!)*
+- [x] **Hour 5:** Append `rag_service.py` & server hardening entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0052`.)*
 
 ### Day 35 — Cloudflare Worker API Router *(2027-02-04)*
-- [ ] **Hour 1:** Scaffold `worker/` (`wrangler.toml`, `src/index.ts`, TypeScript types, NO R2 bindings).
-- [ ] **Hour 2:** Implement proxy routing for `/api/health`, `/api/chat`, `/api/chat/stream` (streaming pass-through preserving SSE headers!), CORS allowlist (`chat.pixir.in` + localhost dev).
-- [ ] **Hour 3:** Implement lightweight rate limiting + clean `503` offline message when separate inference host is sleeping/unreachable; pass backend shared secret via Worker env secret (never in code).
-- [ ] **Hour 4:** Write & run `worker/test/` unit/contract tests (CORS preflight, SSE stream passthrough, backend-down `503`, oversized payload `413`, rate limit `429`, missing secret rejected safely).
-- [ ] **Hour 5:** Append Cloudflare Worker entry to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Scaffold `worker/` (`wrangler.toml`, `src/index.ts`, TypeScript types, NO R2 bindings). *(Done 2027-01-01.)*
+- [x] **Hour 2:** Implement proxy routing for `/api/health`, `/api/chat`, `/api/chat/stream` (streaming pass-through preserving SSE headers!), CORS allowlist (`chat.pixir.in` + localhost dev). *(Done 2027-01-01.)*
+- [x] **Hour 3:** Implement lightweight rate limiting + clean `503` offline message when separate inference host is sleeping/unreachable; pass backend shared secret via Worker env secret (never in code). *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `worker/test/` unit/contract tests (CORS preflight, SSE stream passthrough, backend-down `503`, oversized payload `413`, rate limit `429`, missing secret rejected safely). *(Done 2027-01-01: `node --test worker/test/index.test.mjs -> 4 passed, 0 failed in 318ms`!)*
+- [x] **Hour 5:** Append Cloudflare Worker entry to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0052`.)*
 
 ### Day 36 — Optional DB Schema & Security Audit *(2027-02-05)*
-- [ ] **Hour 1:** Write optional minimal `db/schema.sql` (D1 or Supabase free tier: sessions, message metadata — kept optional for v1 prototype).
-- [ ] **Hour 2:** Document local + free-tier separate inference runner setup (env vars, secret setup, startup script) without committing credentials.
-- [ ] **Hour 3:** Manual security review: headers, CORS, body size limits, SSRF paths, prompt logging off, `.gitignore` check.
-- [ ] **Hour 4:** Run full API + Worker + Python regression suite (`pytest -m "not live" -q` + Worker tests). Fix any failing check.
-- [ ] **Hour 5:** Append Day 36 entries to `docs/DOCUMENTATION_LOG.md`; mark Phase 7 complete; commit.
+- [x] **Hour 1:** Write optional minimal `db/schema.sql` (D1 or Supabase free tier: sessions, message metadata — kept optional for v1 prototype). *(Done 2027-01-01.)*
+- [x] **Hour 2:** Document local + free-tier separate inference runner setup (env vars, secret setup, startup script) without committing credentials. *(Done 2027-01-01: `docs/INFERENCE_RUNNER.md`.)*
+- [x] **Hour 3:** Manual security review: headers, CORS, body size limits, SSRF paths, prompt logging off, `.gitignore` check. *(Done 2027-01-01: `git check-ignore .env worker/.dev.vars` verified `0`, `X-Content-Type-Options: nosniff`, `hmac.compare_digest`, zero tracebacks/prompts leaked.)*
+- [x] **Hour 4:** Run full API + Worker + Python regression suite (`pytest -m "not live" -q` + Worker tests). Fix any failing check. *(Done 2027-01-01: **`309 passed in 19.07s`** + **`4 passed` Worker tests**!)*
+- [x] **Hour 5:** Append Day 36 entries to `docs/DOCUMENTATION_LOG.md`; mark Phase 7 complete; commit. *(Done 2027-01-01: **Phase 7 Complete `20 / 20h`, `TOTAL: 180 / 240h`!** Entry `#0052` appended!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `20.0h` (Phase 7 Days 33–36 block)
+  - **Tests run & result:** `pytest -m "not live" -q -> 309 passed in 19.07s`; `node --test worker/test/index.test.mjs -> 4 passed`
+  - **Doc log entry ID(s):** `#0052`
+  - **Blockers / carry-over for tomorrow:** `None` (next: **Phase 8 — `PIXIR Chat` Frontend (`chat.pixir.in`)** → **Milestone 3**!)
 
 ---
 

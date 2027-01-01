@@ -1553,6 +1553,42 @@
   - Next: **Phase 7 — `PIXIR API` & Request Router (Days 33–36 · 20h)** starting at **Day 33** (`src/pixir/api/schemas.py`, `src/pixir/api/app.py` FastAPI server with SSE `/chat/stream`, then `rag_service.py` & Cloudflare Worker proxy!).
 
 
+---
+
+### Entry #0052 — Implement `PIXIR API` (FastAPI + SSE + RAG), Cloudflare Worker Router, Optional DB Schema & Security Audit (Close Phase 7 · `20 / 20h`)
+- **Date / Time:** 2027-01-01 18:19 (+05:30)
+- **Schedule Slot:** Phase 7 · Days 33–36 · Hours 1–5 (**Phase 7 Complete: `20 / 20h`, `TOTAL: 180 / 240h` = 75%!**)
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0051`
+- **Files & Symbols Touched:**
+  - `pyproject.toml`, `requirements.txt` — added optional `api` extras (`fastapi 0.170.9`, `uvicorn 0.58.0`, `httpx 0.29.0`; `pydantic 2.14.4`)
+  - `src/pixir/api/schemas.py` — `HealthResponse`, `SourceItem`, `ChatRequest`, `ChatResponse`, `SearchRequest`, `SearchResponse`, `MetricsResponse`, `format_sse_event`
+  - `src/pixir/api/rag_service.py` — `RAGService` (`search_sources`, `build_context`)
+  - `src/pixir/api/app.py` — `APIConfig`, `MetricsStore`, `create_app`, `build_app_from_env` (`/health`, `/chat`, `/chat/stream` SSE, gated `/search`, privacy-safe `/metrics`, `X-Request-ID`, `X-Content-Type-Options: nosniff`, `413` body guard, constant-time `X-PIXIR-Backend-Secret` auth, traceback-free `503` handler)
+  - `worker/wrangler.toml`, `worker/src/index.ts` — Cloudflare Worker proxy (NO R2 bindings, CORS allowlist, per-IP `429` rate limit, `413` body cap, SSE pass-through, server-side secret injection, graceful `503` resting message)
+  - `db/schema.sql` — optional D1/SQLite `sessions` + `messages` metadata schema
+  - `docs/INFERENCE_RUNNER.md` — local + free-tier runner & Worker setup guide
+  - `tests/unit/test_api_schemas.py`, `tests/integration/test_api_server.py`, `tests/integration/test_api_rag.py`, `worker/test/index.test.mjs`
+  - `TRACKER.md` — marked `Phase 7` `Complete` (`20 / 20h`, `TOTAL`: `180 / 240h`)
+- **What Was Added / Changed:**
+  - Implemented the complete decoupled API + edge routing tier connecting `PIXIR Core` (`PIXIREngine`) and `PIXIR Search` (`RAGService`) to public browsers via Cloudflare Workers free tier.
+  - Verified `.gitignore` ignores `.env` and `worker/.dev.vars` (`exit 0`), confirmed zero prompt text or PII enters `/metrics`, and confirmed zero raw tracebacks or secrets leak on `503`/`error` paths.
+- **Why It Was Added / Changed:**
+  - Complete Phase 7 Exit Gate (`PLAN.md`) cleanly with strict input validation, edge rate limiting, honest free-tier resting errors, and full offline contract testing before building the `chat.pixir.in` web frontend (Phase 8 → **Milestone 3**).
+- **How It Works:**
+  - Browser → Cloudflare Worker (`/api/health`, `/api/chat`, `/api/chat/stream`) → CORS/rate-limit/size check → injects `X-PIXIR-Backend-Secret` from Worker secret → FastAPI verifies secret via `hmac.compare_digest` → optionally runs `RAGService.build_context` (≤ 512 tokens) → streams SSE frames `sources` → `token`* → `done` (or `error`).
+  - Worker tests execute natively with Node `v24.11.0` (`node --test`) using built-in TypeScript stripping — zero `node_modules` bloat needed!
+- **Tests Written & Verification:**
+  - Commands run:
+    - `node --test worker/test/index.test.mjs` → **`4 passed, 0 failed`** (`318ms`)
+    - `.\.venv\Scripts\python.exe -m pytest -m "not live" -q` → **`309 passed in 19.07s`** (exit code `0`; 303 existing + 6 new API/RAG tests)
+    - `git check-ignore .env worker/.dev.vars` → both ignored (`0`)
+- **Follow-ups / Known Limitations:**
+  - Note: in-memory Worker rate limiting resets per isolate recycle (fine for free-tier v1; optional Cloudflare Rate Limiting binding or KV counter noted for post-v1 hardening).
+  - Next: **Phase 8 — `PIXIR Chat` Frontend (`chat.pixir.in`, Days 37–41 · 25h → Milestone 3)**.
+
+
+
 
 
 

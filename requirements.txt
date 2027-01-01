@@ -9,3 +9,6 @@ huggingface_hub
 safetensors
 pyyaml
 pytest>=8.0
+
+# Optional Phase 7 API server dependencies (install via `pip install -e ".[api]"`):
+# fastapi, uvicorn, httpx
