@@ -1363,6 +1363,35 @@
   - Owner to commit & push, run `scripts/export_hf.py --stage stage2_sft --version-tag v0.2-instruct --upload` on Colab (using Colab Secret `HF_TOKEN`), and verify fresh `snapshot_download(..., revision="v0.2-instruct")` reload — then close Phase 4 (`20 / 20h`) and tag `v0.2-instruct`!
 
 
+---
+
+### Entry #0046 — Publish `Sudhanshuu/pixir-4180k @ v0.2-instruct` & Close Phase 4 (`20 / 20h`)
+- **Date / Time:** 2027-01-01 17:52 (+05:30)
+- **Schedule Slot:** Phase 4 · Day 21 · Hours 3 & 5 (**Phase 4 Complete**)
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0038, #0045`
+- **Files & Symbols Touched:**
+  - `docs/BENCHMARKS_LOG.md` — appended `v0.2-instruct-hf` release row
+  - `TRACKER.md` — marked `Phase 4` `Complete` (`20 / 20h`, `TOTAL`: `105 / 240h`), ticked Day 21 Hours 3 & 5, added Day 21 Sign-Off Note
+  - *(Public Hugging Face Hub)* `https://huggingface.co/Sudhanshuu/pixir-4180k` (tag `v0.2-instruct`, 8 exported files, `17.3 MB`)
+- **What Was Added / Changed:**
+  - Exported, uploaded, tagged, and reload-verified **`Sudhanshuu/pixir-4180k @ v0.2-instruct`** on public Hugging Face Hub with full Stage 3 evaluation metrics, 5 honestly cataloged failure modes, `penalize_prompt: false`, and dataset lineage attribution (`ODC-By v1.0`, `apache-2.0`, `Qwen2.5-72B-Instruct`, `Llama-3.1-70B-Instruct` — `"Built with Llama"`).
+  - Closed **Phase 4 — Instruction Fine-Tuning & Evaluation (`20 / 20h`, `TOTAL: 105 / 240h`)**.
+- **Why It Was Added / Changed:**
+  - Complete Phase 4 Exit Gate defined in `PLAN.md` (side-by-side base vs SFT results, repetition rate, perplexity, honest failure-mode catalog logged, and `v0.2-instruct` published & reload-verified) ahead of Phase 5 (Inference Engine & KV Caching → **Milestone 2**).
+- **How It Works (Verified HF Release Facts):**
+  - Export dir: `/content/drive/MyDrive/chatPixir/artifacts/hf_v0_2_instruct` (`config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`, `generation_config.json`, `training_config.json`, `README.md`, `LICENSE`).
+  - Fresh `snapshot_download("Sudhanshuu/pixir-4180k", revision="v0.2-instruct")`: `17.3 MB` reconstructed (`16.4 MB` weights @ `28.8 MB/s`), `9` files fetched in `~1s`, `HF v0.2-instruct reload OK | tied=True | params: 4186992`.
+  - Pre-upload and post-reload greedy probe matched deterministically (`"Rewrite this text to sound more polite. Send me the report right now."` → `"I'm not sure."`).
+- **Tests Written & Verification:**
+  - `N/A — docs/Phase 4 closeout` (full offline suite verified green in Entry `#0045`: **`260 passed in 11.84s`**).
+- **Follow-ups / Known Limitations:**
+  - Owner to commit closeout edits, create and push Git tag `v0.2-instruct`.
+  - Next: **Phase 5 — Inference Engine & KV Caching (Days 22–26 · 25h → Milestone 2)** starting at **Day 22**: `src/pixir/inference/sampling.py` (remember `penalize_prompt=False`!) and non-cached streaming `generator.py` with UTF-8 multi-byte safety.
+  - Optional post-v1 / research follow-up: `v0.3-instruct` pass with longer SFT epochs (`bad_evals=0/4` at step 1410), non-identity-weighted grammar correction examples, and dedicated `message_drafting` data.
+
+
+
 
 
 
