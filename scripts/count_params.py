@@ -17,7 +17,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from pixir.model.config import PIXIRConfig
-from pixir.model.embeddings import TokenEmbedding
+from pixir.model.transformer import PIXIRModel
 
 
 def count_module_params(module: nn.Module) -> dict[str, Any]:
@@ -126,16 +126,22 @@ def format_variant_table(base_cfg: PIXIRConfig, rows: Sequence[dict[str, Any]]) 
             f"{r['ffn_per_block']:,} | {r['ln_per_block']:,} | {r['all_blocks']:,} | "
             f"{r['final_ln']:,} | **{r['total_trainable']:,}** | {r['kv_512_fp16_mib']:.2f} MiB |"
         )
-    emb = TokenEmbedding(base_cfg)
-    live_emb = count_module_params(emb)
+    model = PIXIRModel(base_cfg)
+    live = count_module_params(model)
+    expected = base_cfg.expected_param_breakdown()["total_trainable"]
+    assert live["total_trainable"] == expected, (
+        f"Live model param mismatch: {live['total_trainable']} != {expected}"
+    )
     lines.append("")
     lines.append(
-        f"Live TokenEmbedding check: trainable={live_emb['total_trainable']:,}, "
-        f"buffers={live_emb['total_buffers']}, tied_skipped={live_emb['tied_duplicates_skipped']}"
+        f"Live PIXIRModel audit: trainable={live['total_trainable']:,} (matches formula!), "
+        f"non_trainable={live['total_non_trainable']:,}, "
+        f"buffers={live['total_buffers']:,} (non-persistent RoPE + causal mask), "
+        f"tied_skipped={live['tied_duplicates_skipped']}"
     )
     lines.append(
         f"Tying embeddings saves {base_cfg.vocab_size * base_cfg.d_model:,} parameters "
-        f"(~{(base_cfg.vocab_size * base_cfg.d_model) / (base_cfg.expected_param_breakdown()['total_trainable'] + (base_cfg.vocab_size * base_cfg.d_model if base_cfg.tie_embeddings else 0)) * 100:.1f}% vs untied)."
+        f"(~{(base_cfg.vocab_size * base_cfg.d_model) / (expected + (base_cfg.vocab_size * base_cfg.d_model if base_cfg.tie_embeddings else 0)) * 100:.1f}% vs untied)."
     )
     return "\n".join(lines)
 

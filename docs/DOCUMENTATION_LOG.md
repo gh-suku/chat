@@ -776,3 +776,35 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Day 9 to `origin/main`.
   - Next: **Phase 2 · Day 10** — assemble full `PIXIRModel` (`src/pixir/model/transformer.py`), GPT-style scaled init, live `scripts/count_params.py` check (`4,186,992`!), and the **overfit-1-batch learning sanity test**.
+
+
+---
+
+### Entry #0027 — Assemble Full `PIXIRModel`, Fix Non-Contiguous Target Reshape, Live Audit & Overfit Sanity
+- **Date / Time:** 2027-01-01 15:54 (+05:30)
+- **Schedule Slot:** Phase 2 · Day 10 · Hours 1–5
+- **Change Type:** `ADDED` / `FIXED`
+- **Previous Entry Ref:** `Updates #0022, #0023, #0026`
+- **Files & Symbols Touched:**
+  - `src/pixir/model/transformer.py` — `PIXIRModel` (`__init__`, `_init_weights`, `forward`)
+  - `scripts/count_params.py` — upgraded live audit from `TokenEmbedding` to full `PIXIRModel` with exact formula assertion
+  - `scripts/overfit_one_batch.py` — `run_overfit`, `main`
+  - `tests/unit/test_model.py` — 7 test functions covering tied storage identity, exact `4,186,992` param count, weight init stats & residual scaling, logits shape/loss/`ignore_index`, end-to-end strict causal `0.0` leak check, grad flow to every trainable param, overfit-1-batch (`< 0.2`), and validation guards/`past_kvs` hook
+  - `docs/BENCHMARKS_LOG.md` — appended live `PIXIRModel` audit row (`4,186,992`, `tied_skipped=1`, hash `4c68278a1604`)
+  - `TRACKER.md` — ticked Day 10 Hours 1–5 (`Phase 2`: `25 / 30h`, `TOTAL`: `50 / 240h`)
+- **What Was Added / Changed:**
+  - Completed full from-scratch 6-layer Decoder-Only Transformer `PIXIRModel` with tied `lm_head.weight = tok_emb.weight`, GPT-style scaled init (`0.02 / sqrt(2 * n_layers)` on `w_o` and `fc2`), and cross-entropy loss with `ignore_index=-100`.
+  - **Bug caught & fixed during Hour 4:** initial `logits.view(-1, ...), targets.view(-1)` raised `RuntimeError` on non-contiguous shifted causal LM slices (`seq[:, 1:]`); switched both to `.reshape(...)` (covered directly by `test_model_overfit_single_batch_drops_loss_below_0_2` and `overfit_one_batch.py` regression!).
+- **Why It Was Added / Changed:**
+  - Assemble the complete `PIXIR-4180K` network, verify exact parameter count on live PyTorch tensors (Rule 4), and prove end-to-end gradient flow & optimization dynamics before pretraining.
+- **How It Works:**
+  - Token IDs `[B, T]` → `TokenEmbedding` + dropout `[B, T, 192]` → 6 × `DecoderBlock` (Pre-LN + RoPE causal MHA + GELU FFN `d_ff=744`) → `ln_f` → tied `lm_head` `[B, T, 8192]`.
+  - Skips re-initializing `lm_head` inside `_init_weights()` when `tie_embeddings=True` so shared storage is initialized cleanly once.
+  - Returns `(logits, loss)` when `use_cache=False`, or `(logits, loss, present_kvs)` when `use_cache=True`.
+- **Tests Written & Verification:**
+  - Live param audit: `.\.venv\Scripts\python.exe scripts/count_params.py --config configs/model_4180k.yaml` → **`trainable=4,186,992` (matches formula!), `non_trainable=0`, `buffers=1,671,168`, `tied_skipped=1`**.
+  - Live 4.187M overfit diagnostic (`seed=42`, `B=2, T=16, lr=3e-3`): `step=0: 9.0644 → step=10: 4.0227 → step=20: 1.1303 → step=30: 0.2635 → step=40: 0.0364 → step=50: 0.0099 → step=60: 0.0046` (matches `ln(8192) = 9.01` at init!).
+  - Full unit suite: `.\.venv\Scripts\python.exe -m pytest tests/unit -q` → **`190 passed in 7.52s`** (exit code `0`).
+- **Follow-ups / Known Limitations:**
+  - Commit & push Day 10 to `origin/main`.
+  - Next: **Phase 2 · Day 11** — edge cases (`T=1, 512, 513`), `safetensors` tied-weight save/reload helpers, `scripts/profile_model.py`, `ARCHITECTURE.md` update (`736` → `744`), **live Colab T4 GPU verification**, and closing out **Phase 2 (`30 / 30h`)**!

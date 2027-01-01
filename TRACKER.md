@@ -29,7 +29,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
-| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | In Progress | `20 / 30h` |
+| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | In Progress | `25 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`45 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`50 / 240h`** |
 
 ---
 
@@ -161,11 +161,16 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (next: Day 10 full `PIXIRModel`, weight init, live `4,186,992` param audit & overfit-1-batch test!)
 
 ### Day 10 — Full `PIXIRModel`, Weight Init & Overfit-1-Batch Sanity *(2027-01-10)*
-- [ ] **Hour 1:** Implement `src/pixir/model/transformer.py` (`PIXIRModel`: token emb, 6 `DecoderBlock`s, final `ln_f`, tied LM head using `F.linear(x, tok_emb.weight)`).
-- [ ] **Hour 2:** Implement GPT-style scaled weight initialization (normal `std=0.02`, residual output projection scaling `0.02 / sqrt(2 * n_layers)`, LayerNorm weights=1 / bias=0) and built-in `forward(..., targets=None)` cross-entropy loss helper.
-- [ ] **Hour 3:** Run live `scripts/count_params.py` on `PIXIRModel` and write a tiny overfit-1-batch diagnostic script to confirm the network actually learns!
-- [ ] **Hour 4:** Write & run `tests/unit/test_model.py` (`tok_emb.weight is lm_head.weight`, exact param count, full logits shape `[B, T, 8192]`, loss matches `F.cross_entropy`, every trainable param receives non-zero finite grad, **overfit 1 tiny batch drives loss < 0.2**).
-- [ ] **Hour 5:** Append `transformer.py` entry + verified param count to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/model/transformer.py` (`PIXIRModel`: token emb, 6 `DecoderBlock`s, final `ln_f`, tied LM head using `F.linear(x, tok_emb.weight)`). *(Done 2027-01-01: `lm_head.weight = tok_emb.weight` exact storage tie.)*
+- [x] **Hour 2:** Implement GPT-style scaled weight initialization (normal `std=0.02`, residual output projection scaling `0.02 / sqrt(2 * n_layers)`, LayerNorm weights=1 / bias=0) and built-in `forward(..., targets=None)` cross-entropy loss helper. *(Done 2027-01-01; fixed `.view(-1)` -> `.reshape(-1)` for non-contiguous shifted targets.)*
+- [x] **Hour 3:** Run live `scripts/count_params.py` on `PIXIRModel` and write a tiny overfit-1-batch diagnostic script to confirm the network actually learns! *(Done 2027-01-01: exact `4,186,992` live params, `loss: 9.0644 -> 0.0046` in 60 steps!)*
+- [x] **Hour 4:** Write & run `tests/unit/test_model.py` (`tok_emb.weight is lm_head.weight`, exact param count, full logits shape `[B, T, 8192]`, loss matches `F.cross_entropy`, every trainable param receives non-zero finite grad, **overfit 1 tiny batch drives loss < 0.2**). *(Done 2027-01-01: `190 passed in 7.52s` across `tests/unit`.)*
+- [x] **Hour 5:** Append `transformer.py` entry + verified param count to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit. *(Logged as Entry `#0027` + live row in `BENCHMARKS_LOG.md`; ready for owner push.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 10 block; Phase 2 `25 / 30h`)
+  - **Tests run & result:** `pytest tests/unit -q -> 190 passed in 7.52s`; overfit 60 steps `9.0644 -> 0.0046`
+  - **Doc log entry ID(s):** `#0027`
+  - **Blockers / carry-over for tomorrow:** `None` (next: Day 11 Phase 2 audit, `safetensors` helpers, memory profiler, & **live Colab T4 GPU check!**)
 
 ### Day 11 — Architecture Audit, Edge Cases & Phase 2 Regression *(2027-01-11)*
 - [ ] **Hour 1:** Test edge shapes: `T=1`, `T=512`, `T=513` (must raise clear error), `B=1`, `B=8`, CPU & Colab GPU (if available).

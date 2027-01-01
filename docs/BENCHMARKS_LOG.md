@@ -16,6 +16,7 @@
 | 2027-01-01 | Option B (mult of 8) | 8,192 | 192 | 6 | 6 | 744 | Linear+LN | Yes | `4,186,992` | `2.25 MiB` | Candidate |
 | 2027-01-01 | Option C (no linear bias) | 8,192 | 192 | 6 | 6 | 745 | LN only | Yes | `4,179,072` | `2.25 MiB` | Candidate |
 | 2027-01-01 | **LOCKED (ADR-007, hash `4c68278a1604`)** | 8,192 | 192 | 6 | 6 | **744** | Linear+LN | Yes | **`4,186,992`** | `2.25 MiB` | **Locked v1** (`#0023`) |
+| 2027-01-01 | **LIVE `PIXIRModel` Audit (hash `4c68278a1604`)** | 8,192 | 192 | 6 | 6 | **744** | Linear+LN | Yes | **`4,186,992`** | `2.25 MiB` | **Verified Live** (`#0027`, `tied_skipped=1`, `0` non-trainable, buffers `1,671,168`) |
 
 ---
 
