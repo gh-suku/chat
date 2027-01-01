@@ -359,3 +359,30 @@
 - **Follow-ups / Known Limitations:**
   - All Phase 0 Python code is now tested green locally.
   - Proceed to **Phase 0 · Day 2 · Hour 5**: push Day 2 to GitHub, run `notebooks/00_env_check.ipynb` live in Google Colab T4 (Phase 0 Exit Gate: fresh venv + Colab notebook both pass `pytest -q`), close out Phase 0 (`10 / 10h`), and start Phase 1!
+
+
+---
+
+### Entry #0012 — Close Phase 0 · Day 2 · Hour 5 & Verify Phase 0 Exit Gate (Colab T4 + Local)
+- **Date / Time:** 2027-01-01 15:12 (+05:30)
+- **Schedule Slot:** Phase 0 · Day 02 · Hour 5
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0007, #0008, #0009, #0010, #0011`
+- **Files & Symbols Touched:**
+  - `TRACKER.md` — Progress Dashboard (`Phase 0`: `Complete`, `10 / 10h`; `TOTAL`: `10 / 240h`), Day 2 Hour 5 checkbox, Day 2 End-of-Day Sign-Off Note
+- **What Was Added / Changed:**
+  - Marked **Phase 0 — Foundation & Environment** complete (`10 / 10h`).
+  - Recorded live Google Colab T4 verification results for `notebooks/00_env_check.ipynb` and confirmed `0274a15` (`tests/unit/test_utils.py`) was pushed cleanly to `origin/main`.
+- **Why It Was Added / Changed:**
+  - Complete the Phase 0 Exit Gate defined in `PLAN.md` (fresh local `.venv` AND Colab notebook both pass `pytest tests/unit -q` and commit cleanly to GitHub) before moving to Phase 1 (BPE Tokenizer).
+- **How It Works:**
+  - Environment summary verified:
+    - **Local:** Windows, Python `3.14.0`, `torch 2.16.0+cpu`, `pytest 9.2.0` (`83 passed in 4.80s`).
+    - **Colab:** Python `3.13.18`, preinstalled `torch 2.14.1+cu130` (`CUDA 13.0`), `Tesla T4` (`14912.69 MiB` VRAM, driver `580.82.07`), Google Drive `/content/drive/MyDrive/chatPixir` (`106.87 GiB` free), atomic `safetensors` write/read & redacted file-log probes passed and cleaned up, `pixir` loaded from `/content/chat/src/pixir/__init__.py`.
+    - Initial Colab run on `8332e61` ran `45 passed in 0.13s` (`test_config.py` only); after pushing `0274a15` and re-running Cell 2 + Cell 6, owner confirmed `83 passed` in Colab.
+  - Git check verified `## main...origin/main` with zero tracked secrets, `.env`, `.venv/`, `__pycache__`, `.egg-info`, or weight/checkpoint files.
+- **Tests Written & Verification:**
+  - `N/A — docs/sign-off only` (full Phase 0 suite verified green: local `83 passed in 4.80s`, Colab T4 `83 passed` confirmed by project owner).
+- **Follow-ups / Known Limitations:**
+  - Commit & push this closeout edit (`TRACKER.md` + `docs/DOCUMENTATION_LOG.md`).
+  - Next phase: **Phase 1 — BPE Tokenizer (8,192 vocab)** starting at **Day 3 · Hour 1** (corpus license selection in `docs/DATA_AND_CRAWLER_POLICY.md`, normalization, and `train_bpe.py`).
