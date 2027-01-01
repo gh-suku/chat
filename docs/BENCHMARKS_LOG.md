@@ -15,6 +15,7 @@
 | 2027-01-01 | Option A (exact 4.18M) | 8,192 | 192 | 6 | 6 | 741 | Linear+LN | Yes | `4,180,062` | `2.25 MiB` | Candidate |
 | 2027-01-01 | Option B (mult of 8) | 8,192 | 192 | 6 | 6 | 744 | Linear+LN | Yes | `4,186,992` | `2.25 MiB` | Candidate |
 | 2027-01-01 | Option C (no linear bias) | 8,192 | 192 | 6 | 6 | 745 | LN only | Yes | `4,179,072` | `2.25 MiB` | Candidate |
+| 2027-01-01 | **LOCKED (ADR-007, hash `4c68278a1604`)** | 8,192 | 192 | 6 | 6 | **744** | Linear+LN | Yes | **`4,186,992`** | `2.25 MiB` | **Locked v1** (`#0023`) |
 
 ---
 

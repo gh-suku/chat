@@ -55,7 +55,7 @@ def test_load_baseline_config_yaml() -> None:
     assert cfg.model.n_layers == 6
     assert cfg.model.n_heads == 6
     assert cfg.model.d_head == 32
-    assert cfg.model.d_ff == 736
+    assert cfg.model.d_ff == 744
     assert cfg.model.max_seq_len == 512
     assert cfg.model.dropout == 0.0
     assert cfg.model.rope_theta == 10000.0

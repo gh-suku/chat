@@ -630,3 +630,86 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Phase 1 closeout edits (`TRACKER.md`, `docs/BENCHMARKS_LOG.md`, `docs/DOCUMENTATION_LOG.md`).
   - Next: **Phase 2 — Transformer Architecture `PIXIR-4180K` (Day 6 · Hour 1)** — `PIXIRConfig`, embeddings, `scripts/count_params.py`, and locking `d_ff` (`736` vs `741` vs `744`) + bias policy!
+
+
+---
+
+### Entry #0022 — Implement `PIXIRConfig`, `TokenEmbedding`, `count_params.py` & Parameter Tests
+- **Date / Time:** 2027-01-01 15:46 (+05:30)
+- **Schedule Slot:** Phase 2 · Day 06 · Hours 1, 2, 3 (script), & 4
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0021`
+- **Files & Symbols Touched:**
+  - `src/pixir/model/config.py` — `PIXIRConfig` (`d_head`, `to_dict`, `config_hash`, `kv_cache_bytes_per_token`, `expected_param_breakdown`, `from_dict`, `from_experiment_config`, `from_yaml`)
+  - `src/pixir/model/embeddings.py` — `TokenEmbedding` (`weight`, `forward`, `project_tied`)
+  - `scripts/count_params.py` — `count_module_params`, `DEFAULT_VARIANTS`, `build_variant_table`, `format_variant_table`, `main`
+  - `tests/unit/test_params.py` — 29 parametrized test cases covering config validation, exact parameter counts across all 8 `ARCHITECTURE.md` §2.2 variants, KV-cache memory formula, tied-weight deduplication, `TokenEmbedding` shapes/gradients/guards, and CLI output
+  - `TRACKER.md` — ticked Day 6 Hours 1, 2, 4 (`Phase 2`: `3 / 30h`, `TOTAL`: `28 / 240h`)
+- **What Was Added / Changed:**
+  - Started Phase 2 from-scratch PyTorch implementation (Rule 3) with validated model configuration, token embedding layer supporting tied output projection, exact parameter/buffer auditing CLI, and unit tests.
+- **Why It Was Added / Changed:**
+  - Verify Rule 4 parameter counts and tied-embedding storage sharing before building RoPE, Attention, FFN, and Transformer blocks (Days 7–10).
+- **How It Works:**
+  - `PIXIRConfig` enforces positive integer dims (rejecting `bool`), `d_model % n_heads == 0`, even `d_head` (for RoPE), valid dropout/theta/eps, boolean flags, deterministic SHA-256 `config_hash()`, exact `kv_cache_bytes_per_token(dtype_bytes)`, and analytical `expected_param_breakdown()`.
+  - `TokenEmbedding` validates `[B, T]`, `torch.long`, and `1 <= T <= max_seq_len` (without GPU host-device sync) and exposes `project_tied(hidden)` using `F.linear(hidden, self.weight)` (saves `1,572,864` parameters, ~27.4% vs untied).
+  - `count_module_params(module)` calls `module.named_parameters(remove_duplicate=False)` and deduplicates by `param.data_ptr()` so tied parameters are explicitly counted and reported as `tied_duplicates_skipped`, while `named_buffers()` are kept separate (0 trainable params). *(Initial test run caught PyTorch's default `remove_duplicate=True` silently hiding tied duplicates; fixed to `remove_duplicate=False`.)*
+- **Tests Written & Verification:**
+  - Live audit: `.\.venv\Scripts\python.exe scripts/count_params.py --config configs/model_4180k.yaml` verified exact totals (`d_ff=736` → `4,168,512`, `hash=24e78cf8f42b`; `d_ff=741` → `4,180,062`, `hash=8a3b2224f83c`; `d_ff=744` → `4,186,992`, `hash=4c68278a1604`; `d_ff=745` no linear bias → `4,179,072`, `hash=939d6ea53d4d`; untied `736` → `5,741,376`, `hash=69d43a654642`).
+  - Unit tests: `.\.venv\Scripts\python.exe -m pytest tests/unit -q` → **`154 passed in 5.06s`** (exit code `0`) — 45 `test_config.py` + 38 `test_utils.py` + 25 `test_tokenizer_train.py` + 14 `test_tokenizer.py` + 3 `test_analyze_tokens.py` + 29 `test_params.py`.
+- **Follow-ups / Known Limitations:**
+  - Awaiting owner choice on locking `d_ff` & bias policy (`736` vs `741` vs `744` vs `745`) to finish Day 6 Hours 3 & 5 (record in `docs/BENCHMARKS_LOG.md`, update `configs/model_4180k.yaml` + ADR-007 if changed, and commit Day 6).
+  - Next: **Phase 2 · Day 7** — Rotary Positional Embeddings (`src/pixir/model/rope.py`).
+
+
+---
+
+### Entry #0023 — Lock `d_ff = 744` (`4,186,992` Params, ADR-007) & Close Day 6
+- **Date / Time:** 2027-01-01 15:48 (+05:30)
+- **Schedule Slot:** Phase 2 · Day 06 · Hours 3 & 5
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0004, #0022`
+- **Files & Symbols Touched:**
+  - `configs/model_4180k.yaml` — updated `model.d_ff` from `736` (provisional) to `744` (locked via ADR-007)
+  - `tests/unit/test_config.py` — updated baseline YAML assertion `cfg.model.d_ff == 744`
+  - `tests/unit/test_params.py` — updated baseline YAML assertion `cfg.d_ff == 744`
+  - `docs/DECISIONS.md` — appended `ADR-007`
+  - `docs/BENCHMARKS_LOG.md` — appended locked `d_ff=744` row (hash `4c68278a1604`, `4,186,992` params) to Section 1
+  - `TRACKER.md` — ticked Day 6 Hours 3 & 5 (`Phase 2`: `5 / 30h`)
+- **What Was Added / Changed:**
+  - Locked Option C: `d_ff=744`, `use_bias=True`, `ln_bias=True`, `tie_embeddings=True` (`4,186,992` trainable params; tied embeddings save `1,572,864` / `~27.3%` vs untied `5,741,376` @ `d_ff=736`).
+  - Updated the two tests asserting the baseline YAML's `d_ff` field per Rule 2 (legitimate requirement change recorded here; all 8 parametrized formula tests kept intact).
+- **Why It Was Added / Changed:**
+  - Owner chose hardware-aligned multiple-of-8 `d_ff=744` for GPU efficiency on Colab T4 while staying within `+0.17%` of the ~4.18M target.
+- **How It Works:**
+  - Verified by `scripts/count_params.py --config configs/model_4180k.yaml` (config hash prefix `4c68278a1604`). KV cache @ 512 ctx, `FP16`, `B=1` remains `2.25 MiB`.
+- **Tests Written & Verification:**
+  - Executed together with Day 7: `.\.venv\Scripts\python.exe -m pytest tests/unit -q` → **`166 passed in 5.28s`** (exit code `0`).
+- **Follow-ups / Known Limitations:**
+  - Update `ARCHITECTURE.md` prose tables from provisional `736` to locked `744` during Day 11 Phase 2 audit.
+
+---
+
+### Entry #0024 — Implement & Test Rotary Positional Embeddings (`rope.py`) From Scratch
+- **Date / Time:** 2027-01-01 15:48 (+05:30)
+- **Schedule Slot:** Phase 2 · Day 07 · Hours 1–5
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0023`
+- **Files & Symbols Touched:**
+  - `src/pixir/model/rope.py` — `build_rope_cache`, `apply_rope`, `RotaryEmbedding`
+  - `tests/unit/test_rope.py` — 7 test functions (12 parametrized cases) covering shapes, `cos^2+sin^2=1`, zero trainable params, L2-norm preservation, relative-distance invariance, `position_offset` slice equivalence, grad flow, and overflow/shape guards
+  - `TRACKER.md` — ticked Day 7 Hours 1–5 (`Phase 2`: `10 / 30h`, `TOTAL`: `35 / 240h`)
+- **What Was Added / Changed:**
+  - Implemented from-scratch RoPE (`d_head=32` → `16` 2D frequency pairs, `base=10000.0`) with prefill and KV-cached decode `position_offset` support and non-persistent device-moving buffers.
+- **Why It Was Added / Changed:**
+  - Encode token position directly into `Q` and `K` attention vectors with `0` trainable parameters and strict relative-position attention geometry (ADR-002).
+- **How It Works:**
+  - `build_rope_cache(max_seq_len, d_head, base=10000.0)` computes `inv_freq[i] = base ** (-2i / d_head)` in `float32`, outer product `angles = m * inv_freq`, returning non-trainable `(cos, sin)` each shaped `[max_seq_len, d_head // 2]` (`[512, 16]` for `PIXIR-4180K`).
+  - `apply_rope(x, cos, sin, position_offset=0)` takes `x` shaped `[B, n_heads, T, d_head]`, enforces `position_offset + T <= max_seq_len`, slices `[offset : offset + T]`, rotates even/odd pairs `(x_{2i}, x_{2i+1}) -> (x_{2i} cos - x_{2i+1} sin, x_{2i} sin + x_{2i+1} cos)` in `float32` for FP16/BF16 stability, re-interleaves via `stack + flatten(-2)`, and casts back to `x.dtype`.
+  - `RotaryEmbedding(nn.Module)` registers `cos`/`sin` as `persistent=False` buffers so checkpoints stay compact and `.to(device)` moves them automatically with `0` trainable parameters.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_rope.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`166 passed in 5.28s`** (exit code `0`) — incl. FP32 L2-norm preservation (`atol=1e-6`), relative-distance dot-product invariance (`atol=1e-12` FP64, `atol=1e-5` FP32), single-token/chunked decode offset equivalence (`atol=1e-7`), and overflow rejection at `offset=512` / `T=513`.
+- **Follow-ups / Known Limitations:**
+  - Commit & push Days 6–7 to `origin/main`.
+  - Next: **Phase 2 · Day 8** — Manual Causal Multi-Head Self-Attention (`src/pixir/model/attention.py`) with `RoPE` on `Q`/`K`, explicit lower-triangular mask, and strict no-future-leak test!

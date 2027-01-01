@@ -39,3 +39,10 @@
 - **Context:** Mixing eval/instruction examples into pretraining inflates metrics and hides real generalization limits.
 - **Decision:** Maintain separate corpora, manifests, and automated duplicate/overlap checks between Stage 1 pretraining, Stage 2 instruction SFT, and Stage 3 evaluation.
 - **Consequences:** Honest, trustworthy evaluation numbers suitable for a public model card.
+
+
+### ADR-007: Lock `d_ff = 744` with Linear+LN Biases and Tied Embeddings (`4,186,992` Params)
+- **Status:** Accepted (2027-01-01)
+- **Context:** `ADR-002` marked `d_ff=736` (`4,168,512` params) provisional until verified by `scripts/count_params.py` in Phase 2 · Day 6. Audited candidates: `d_ff=736` (`4,168,512`), `d_ff=741` (`4,180,062`), `d_ff=744` (`4,186,992`), and bias-free linear `d_ff=745` (`4,179,072`).
+- **Decision:** Lock `d_ff = 744`, `use_bias = True`, `ln_bias = True`, `tie_embeddings = True` (`config_hash` prefix `4c68278a1604`). Exact total trainable parameters = **`4,186,992`** (`+6,992` vs 4.18M target).
+- **Consequences:** Hardware-friendly multiple of 8 for tensor-core/GPU matmuls on Colab T4, preserves tied embeddings (saves **1,572,864** params), and leaves KV-cache memory unchanged (`2.25 MiB` @ 512 ctx, `FP16`, `B=1`). `ARCHITECTURE.md` will be updated during the Phase 2 audit (Day 11).

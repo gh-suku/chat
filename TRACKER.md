@@ -29,7 +29,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
 | **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Complete | `15 / 15h` |
-| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Not Started | `0 / 30h` |
+| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | In Progress | `10 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`25 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`35 / 240h`** |
 
 ---
 
@@ -113,18 +113,28 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 2 — Transformer Architecture `PIXIR-4180K` (Days 6–11 · 30 Hours)
 
 ### Day 6 — Config, Parameter Counter & Token Embeddings *(2027-01-06)*
-- [ ] **Hour 1:** Implement `src/pixir/model/config.py` (`PIXIRConfig` dataclass with validation: `d_model % n_heads == 0`, even `d_head`, valid context/vocab).
-- [ ] **Hour 2:** Implement `src/pixir/model/embeddings.py` (token embedding `[V, d_model]` + tied output linear helper note).
-- [ ] **Hour 3:** Implement `scripts/count_params.py` (layer-by-layer table, deduplicating tied weights & excluding non-trainable buffers). Test `d_ff=736` (`4,168,512`), `d_ff=741` (`4,180,062`), and `d_ff=744` (`4,186,992`) — lock chosen `d_ff` and bias policy!
-- [ ] **Hour 4:** Write & run `tests/unit/test_params.py` (invalid config rejected, exact formula match, zero double-counting of tied weights, embeddings lookup shape `[B, T, 192]`).
-- [ ] **Hour 5:** Append `PIXIRConfig`, embeddings, and `count_params.py` to `docs/DOCUMENTATION_LOG.md`; record locked config in `docs/BENCHMARKS_LOG.md` & ADR-007 if `d_ff` changed; commit.
+- [x] **Hour 1:** Implement `src/pixir/model/config.py` (`PIXIRConfig` dataclass with validation: `d_model % n_heads == 0`, even `d_head`, valid context/vocab). *(Done 2027-01-01.)*
+- [x] **Hour 2:** Implement `src/pixir/model/embeddings.py` (token embedding `[V, d_model]` + tied output linear helper note). *(Done 2027-01-01.)*
+- [x] **Hour 3:** Implement `scripts/count_params.py` (layer-by-layer table, deduplicating tied weights & excluding non-trainable buffers). Test `d_ff=736` (`4,168,512`), `d_ff=741` (`4,180,062`), and `d_ff=744` (`4,186,992`) — lock chosen `d_ff` and bias policy! *(Done 2027-01-01: locked **Option C — `d_ff=744`**, Linear+LN bias, tied emb = `4,186,992` params, hash `4c68278a1604` via ADR-007.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_params.py` (invalid config rejected, exact formula match, zero double-counting of tied weights, embeddings lookup shape `[B, T, 192]`). *(Done 2027-01-01: `154 passed in 5.06s` across `tests/unit`.)*
+- [x] **Hour 5:** Append `PIXIRConfig`, embeddings, and `count_params.py` to `docs/DOCUMENTATION_LOG.md`; record locked config in `docs/BENCHMARKS_LOG.md` & ADR-007 if `d_ff` changed; commit. *(Done 2027-01-01: logged as `#0022` & `#0023`, ADR-007 & `BENCHMARKS_LOG.md` updated; ready for owner push.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 6 block; Phase 2 `5 / 30h`)
+  - **Tests run & result:** `pytest tests/unit -q -> 166 passed in 5.28s` (incl. Day 7 RoPE)
+  - **Doc log entry ID(s):** `#0022`, `#0023`
+  - **Blockers / carry-over for tomorrow:** `None`
 
 ### Day 7 — Rotary Positional Embeddings (RoPE) From Scratch *(2027-01-07)*
-- [ ] **Hour 1:** Work through 2D rotation matrix math on paper/notes for `d_head=32` (16 frequency pairs, $\theta=10000$).
-- [ ] **Hour 2:** Implement `src/pixir/model/rope.py` (`build_rope_cache(max_seq_len, d_head, base)` returning non-trainable `cos`, `sin` buffers).
-- [ ] **Hour 3:** Implement `apply_rope(x, cos, sin, position_offset=0)` supporting both prefill (`offset=0`, `T>1`) and cached decode (`offset=past_len`, `T=1`).
-- [ ] **Hour 4:** Write & run `tests/unit/test_rope.py` (shape check, L2-norm preservation `atol=1e-6`, relative-distance dot-product invariance `⟨RoPE(q,m), RoPE(k,n)⟩ == ⟨RoPE(q,m+d), RoPE(k,n+d)⟩`, `offset` equivalence vs slice, 0 trainable params, overflow error > `max_seq_len`).
-- [ ] **Hour 5:** Append `rope.py` entry (with math, shapes, invariants & test output) to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Work through 2D rotation matrix math on paper/notes for `d_head=32` (16 frequency pairs, $\theta=10000$). *(Done 2027-01-01: verified in `rope.py` docstrings & Entry `#0024`.)*
+- [x] **Hour 2:** Implement `src/pixir/model/rope.py` (`build_rope_cache(max_seq_len, d_head, base)` returning non-trainable `cos`, `sin` buffers). *(Done 2027-01-01.)*
+- [x] **Hour 3:** Implement `apply_rope(x, cos, sin, position_offset=0)` supporting both prefill (`offset=0`, `T>1`) and cached decode (`offset=past_len`, `T=1`). *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_rope.py` (shape check, L2-norm preservation `atol=1e-6`, relative-distance dot-product invariance `⟨RoPE(q,m), RoPE(k,n)⟩ == ⟨RoPE(q,m+d), RoPE(k,n+d)⟩`, `offset` equivalence vs slice, 0 trainable params, overflow error > `max_seq_len`). *(Done 2027-01-01: `166 passed in 5.28s` across `tests/unit`.)*
+- [x] **Hour 5:** Append `rope.py` entry (with math, shapes, invariants & test output) to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0024`; ready for owner push.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 7 block; Phase 2 `10 / 30h`)
+  - **Tests run & result:** `pytest tests/unit -q -> 166 passed in 5.28s`
+  - **Doc log entry ID(s):** `#0024`
+  - **Blockers / carry-over for tomorrow:** `None` (commit & push Days 6–7; next: Day 8 Causal Multi-Head Self-Attention)
 
 ### Day 8 — Causal Multi-Head Self-Attention (Manual PyTorch Ops) *(2027-01-08)*
 - [ ] **Hour 1:** Trace Q, K, V projection shapes, head reshape/transpose, scaling `1/√32`, lower-triangular mask, softmax, and output projection `Wo`.

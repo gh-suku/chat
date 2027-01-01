@@ -8,7 +8,7 @@ model:
   d_model: 192
   n_layers: 6
   n_heads: 6
-  d_ff: 736            # Provisional: 4,168,512 params (tied embeddings, bias=true)
+  d_ff: 744            # Locked (ADR-007): 4,186,992 params (mult of 8, tied emb, bias=true)
   max_seq_len: 512
   dropout: 0.0
   rope_theta: 10000.0
