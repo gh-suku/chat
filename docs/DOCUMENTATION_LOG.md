@@ -1454,6 +1454,43 @@
   - Next: **Phase 5 · Day 25** — context-window overflow/eviction guard, `src/pixir/inference/benchmark.py` (No-Cache vs KV-Cache `TTFT`, `tok/s`, `prefill ms`, `decode ms/tok`, `cache RAM`, `peak RAM/VRAM`) + CPU & Colab T4 benchmark runs logged in `docs/BENCHMARKS_LOG.md`!
 
 
+---
+
+### Entry #0049 — Implement Overflow Policies, KV Benchmark Harness (CPU `6.29×` Speedup), `PIXIREngine` & CLI
+- **Date / Time:** 2027-01-01 18:02 (+05:30)
+- **Schedule Slot:** Phase 5 · Day 25 (Hours 1, 2, 3-CPU, 4, 5) + Day 26 (Hours 1, 2, 4)
+- **Change Type:** `ADDED` / `CHANGED`
+- **Previous Entry Ref:** `Updates #0048`
+- **Files & Symbols Touched:**
+  - `src/pixir/inference/kv_cache.py` — `KVCache.evict_front` (clone-safe shift with explicit RoPE caveat)
+  - `src/pixir/inference/generator.py` — `OverflowPolicy`, `_validate_overflow_policy`, `StopReason` (added `"context_limit"`), updated `stream_generate_cached_tokens`, `stream_generate_cached`, `generate_cached`
+  - `src/pixir/inference/benchmark.py` — `benchmark_single_config`, `run_benchmark_suite`, `format_markdown_table`
+  - `scripts/benchmark_inference.py` — CLI emitting JSON + Markdown tables
+  - `src/pixir/inference/engine.py` — `PIXIREngine` (`from_local`, `from_hf`, `reset`, `health_info`, `generate`, `stream_generate`, `last_stats`)
+  - `src/pixir/inference/cli.py` — interactive streaming terminal chat (`/help`, `/stats`, `/reset`, `/exit`, sampling/overflow flags)
+  - `tests/unit/test_benchmark.py` — 3 unit tests (`evict_front`, `"stop"` & `"sliding_window"` overflow safety, benchmark schema & warmup exclusion)
+  - `tests/integration/test_engine.py` — 3 integration tests (mocked `from_hf`, zero cross-user KV leakage, early stream close releases lock, concurrent threads stay isolated, vocab mismatch rejection)
+  - `docs/BENCHMARKS_LOG.md` — appended all 24 local CPU FP32 No-Cache vs KV-Cache rows (`6ab25bd`)
+  - `TRACKER.md` — updated `Phase 5: 22 / 25h`, `TOTAL: 127 / 240h`
+- **What Was Added / Changed:**
+  - Implemented both context-window overflow policies (`"stop"` default halting cleanly at `max_seq_len`; `"sliding_window"` resetting & re-prefilling trailing token IDs to preserve exact RoPE angles — never extending context past `512`).
+  - Built reproducible No-Cache vs KV-Cache benchmark harness excluding warmup runs, synchronizing CUDA when active, and exporting JSON + Markdown.
+  - Ran full local **CPU FP32** benchmark (`prompt_lens=16,64,128,256 × gen_lens=32,64,128`, `warmup=1`, `repeats=2`, `seed=42`): **constant `7.44–7.94 ms/tok` KV-cached decode** vs linear `13.34 → 50.47 ms/tok` no-cache — up to **`6.29×` higher `tokens/sec`** (`19.9 → 125.2 tok/s`) and **`6.50×` lower decode latency** at `prompt=256, gen=128`, at exact `4.50 MiB` KV-cache memory.
+  - Built thread-safe `PIXIREngine` (ready for Phase 7 FastAPI `GET /health` & streaming SSE) and interactive `cli.py`.
+- **Why It Was Added / Changed:**
+  - Complete Phase 5 inference engine, prove KV caching speedup rigorously against baseline (Rule 8), prevent cross-user state leakage in future API serving, and stage **Milestone 2** verification on Colab T4.
+- **How It Works:**
+  - `PIXIREngine` holds a single internal `threading.Lock()` across request prefill + streaming decode + `finally` cache cursor reset so concurrent requests (or early stream closes / Stop button) never leak KV state or deadlock.
+  - Note: CPU `tracemalloc` measures Python heap delta only (`0.01 MiB`), not PyTorch C++ allocator memory; Colab CUDA uses `torch.cuda.max_memory_allocated()` for real VRAM.
+- **Tests Written & Verification:**
+  - Files: `tests/unit/test_benchmark.py`, `tests/integration/test_engine.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`280 passed in 13.83s`** (exit code `0`) — 274 existing + 3 `test_benchmark.py` + 3 `test_engine.py`.
+- **Follow-ups / Known Limitations:**
+  - Owner to push Days 25–26 and run the **Colab T4 GPU benchmark + live `PIXIREngine.from_hf("Sudhanshuu/pixir-4180k", revision="v0.2-instruct")` streaming check** cell; once pasted, log T4 rows in `docs/BENCHMARKS_LOG.md`, append **M2 achievement Entry `#0050`**, mark **Phase 5 & Milestone 2 complete (`25 / 25h`, `130 / 240h`)**, and kick off **Phase 6 (`PIXIR Search`: Crawler & RAG)**!
+
+
+
 
 
 

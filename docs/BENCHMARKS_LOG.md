@@ -41,6 +41,32 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
 | *(Phase 5)* | — | — | No Cache (baseline) | Manual | FP32 | — | — | — | — | — | — | — | `0 B` | — | First baseline expected Day 25 |
 | *(Phase 5)* | — | — | KV Cache | Manual | FP32 | — | — | — | — | — | — | — | — | — | Expected Day 25 |
+| `cpu-fp32-p16-g32-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 16 | 32 | `12.12` | `12.02` | `13.34` | `75.8` | `0 B` | `0.01 MiB`* | `#0049` (`warmup=1, rep=2, seed=42`) |
+| `cpu-fp32-p16-g32-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 16 | 32 | `11.94` | `11.85` | `7.94` | `124.9` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**1.65×** tok/s) |
+| `cpu-fp32-p16-g64-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 16 | 64 | `15.18` | `15.06` | `15.45` | `64.8` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p16-g64-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 16 | 64 | `14.04` | `13.94` | `10.63` | `95.0` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**1.47×** tok/s) |
+| `cpu-fp32-p16-g128-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 16 | 128 | `14.01` | `13.90` | `22.24` | `45.1` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p16-g128-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 16 | 128 | `10.76` | `10.67` | `7.79` | `128.4` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**2.85×** tok/s) |
+| `cpu-fp32-p64-g32-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 64 | 32 | `16.18` | `16.10` | `16.72` | `59.9` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p64-g32-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 64 | 32 | `16.98` | `16.88` | `7.66` | `126.8` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**2.12×** tok/s) |
+| `cpu-fp32-p64-g64-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 64 | 64 | `16.10` | `15.97` | `22.63` | `44.5` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p64-g64-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 64 | 64 | `17.02` | `16.90` | `7.48` | `131.2` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**2.95×** tok/s) |
+| `cpu-fp32-p64-g128-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 64 | 128 | `19.03` | `18.93` | `26.58` | `38.5` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p64-g128-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 64 | 128 | `15.65` | `15.56` | `8.42` | `118.1` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**3.07×** tok/s) |
+| `cpu-fp32-p128-g32-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 128 | 32 | `21.86` | `21.77` | `24.31` | `41.3` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p128-g32-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 128 | 32 | `26.95` | `26.72` | `12.21` | `79.3` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**1.92×** tok/s) |
+| `cpu-fp32-p128-g64-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 128 | 64 | `24.07` | `23.97` | `26.44` | `38.0` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p128-g64-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 128 | 64 | `23.53` | `23.41` | `8.84` | `112.4` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**2.96×** tok/s) |
+| `cpu-fp32-p128-g128-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 128 | 128 | `20.19` | `20.09` | `29.70` | `33.8` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p128-g128-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 128 | 128 | `24.10` | `23.98` | `7.71` | `128.1` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**3.79×** tok/s) |
+| `cpu-fp32-p256-g32-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 256 | 32 | `31.60` | `31.50` | `40.85` | `24.7` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p256-g32-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 256 | 32 | `41.06` | `40.93` | `7.74` | `114.0` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**4.62×** tok/s) |
+| `cpu-fp32-p256-g64-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 256 | 64 | `35.79` | `35.68` | `44.55` | `22.5` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p256-g64-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 256 | 64 | `33.77` | `33.66` | `7.44` | `127.4` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**5.66×** tok/s) |
+| `cpu-fp32-p256-g128-nc` | 2027-01-01 | `6ab25bd` | No Cache | Manual | FP32 | AMD64 Family 25 CPU | 256 | 128 | `38.04` | `37.91` | `50.47` | `19.9` | `0 B` | `0.01 MiB`* | `#0049` |
+| `cpu-fp32-p256-g128-kv` | 2027-01-01 | `6ab25bd` | KV Cache | Manual | FP32 | AMD64 Family 25 CPU | 256 | 128 | `38.68` | `38.58` | `7.76` | `125.2` | `4.50 MiB` | `0.01 MiB`* | `#0049` (**6.29×** tok/s, **6.50×** decode latency) |
+
+*\*CPU `tracemalloc` reports Python heap delta only, not PyTorch C++ allocator memory; Colab CUDA uses `torch.cuda.max_memory_allocated()` for real VRAM.*
 
 ---
 

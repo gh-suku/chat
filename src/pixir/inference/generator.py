@@ -14,7 +14,8 @@ from pixir.inference.sampling import SamplingConfig, sample_next_token
 from pixir.model.transformer import PIXIRModel
 from pixir.tokenizer.pixir_tokenizer import PIXIRTokenizer
 
-StopReason = Literal["eos", "max_new_tokens"]
+StopReason = Literal["eos", "max_new_tokens", "context_limit"]
+OverflowPolicy = Literal["stop", "sliding_window"]
 _REPLACEMENT_CHAR = "\ufffd"
 _MAX_UTF8_HOLD_TOKENS = 4
 
@@ -260,6 +261,25 @@ def generate(
     )
 
 
+def _validate_overflow_policy(
+    overflow_policy: OverflowPolicy,
+    max_seq_len: int,
+    sliding_window_keep: int | None,
+) -> int:
+    if overflow_policy not in {"stop", "sliding_window"}:
+        raise ValueError(
+            f"overflow_policy must be 'stop' or 'sliding_window', got {overflow_policy!r}."
+        )
+    if overflow_policy == "stop":
+        return max_seq_len
+    keep = max(1, max_seq_len // 2) if sliding_window_keep is None else sliding_window_keep
+    if isinstance(keep, bool) or not isinstance(keep, int) or not (1 <= keep < max_seq_len):
+        raise ValueError(
+            f"sliding_window_keep must be in [1, {max_seq_len - 1}], got {keep!r}."
+        )
+    return keep
+
+
 def stream_generate_cached_tokens(
     model: PIXIRModel,
     tokenizer: PIXIRTokenizer,
@@ -271,12 +291,16 @@ def stream_generate_cached_tokens(
     cache_dtype: torch.dtype | None = None,
     add_bos: bool = True,
     stop_on_eos: bool = True,
+    overflow_policy: OverflowPolicy = "stop",
+    sliding_window_keep: int | None = None,
 ) -> Iterator[int]:
     """KV-cached autoregressive generator (prefill once, then ``T=1`` decode steps).
 
-    Stops cleanly if ``kv_cache`` reaches ``max_seq_len`` (Day 25 adds optional
-    sliding-window eviction policy; KV caching itself never extends context past
-    ``max_seq_len``).
+    Context-window overflow handling (KV caching never extends ``max_seq_len``):
+        - ``"stop"`` (default): stops cleanly when ``cache.remaining == 0``.
+        - ``"sliding_window"``: keeps the most recent ``sliding_window_keep`` token IDs
+          (default ``max_seq_len // 2``), resets cache, and re-prefills them so RoPE
+          positions stay exact in ``[0, max_seq_len - 1]``.
     """
     s_cfg = cfg if cfg is not None else SamplingConfig()
     if s_cfg.max_new_tokens == 0:
@@ -284,6 +308,7 @@ def stream_generate_cached_tokens(
 
     dev = torch.device(device)
     max_ctx = model.config.max_seq_len
+    keep_len = _validate_overflow_policy(overflow_policy, max_ctx, sliding_window_keep)
     prompt_ids = resolve_prompt_ids(prompt, tokenizer, max_seq_len=max_ctx, add_bos=add_bos)
     generated: list[int] = []
     seen_all = list(prompt_ids)
@@ -326,11 +351,21 @@ def stream_generate_cached_tokens(
                 seen_all.append(next_id)
                 yield next_id
 
-                if step + 1 >= s_cfg.max_new_tokens or cache.remaining == 0:
+                if step + 1 >= s_cfg.max_new_tokens:
                     break
-                x_step = torch.tensor([[next_id]], dtype=torch.long, device=dev)
-                logits, _ = model(x_step, kv_cache=cache)
-                next_logits = logits[0, -1, :]
+                if cache.remaining == 0:
+                    if overflow_policy == "stop":
+                        break
+                    # Reset & re-prefill trailing window tokens to preserve valid RoPE angles.
+                    tail_ids = seen_all[-keep_len:]
+                    cache.reset()
+                    x_window = torch.tensor([tail_ids], dtype=torch.long, device=dev)
+                    logits, _ = model(x_window, kv_cache=cache)
+                    next_logits = logits[0, -1, :]
+                else:
+                    x_step = torch.tensor([[next_id]], dtype=torch.long, device=dev)
+                    logits, _ = model(x_step, kv_cache=cache)
+                    next_logits = logits[0, -1, :]
     finally:
         model.train(was_training)
 
@@ -346,6 +381,8 @@ def stream_generate_cached(
     cache_dtype: torch.dtype | None = None,
     add_bos: bool = True,
     stop_on_eos: bool = True,
+    overflow_policy: OverflowPolicy = "stop",
+    sliding_window_keep: int | None = None,
 ) -> Iterator[str]:
     """Yield UTF-8-safe decoded text chunks using the pre-allocated KV cache."""
     decoder = UTF8StreamDecoder(tokenizer)
@@ -359,6 +396,8 @@ def stream_generate_cached(
         cache_dtype=cache_dtype,
         add_bos=add_bos,
         stop_on_eos=stop_on_eos,
+        overflow_policy=overflow_policy,
+        sliding_window_keep=sliding_window_keep,
     ):
         chunk = decoder.push(token_id)
         if chunk:
@@ -379,10 +418,13 @@ def generate_cached(
     cache_dtype: torch.dtype | None = None,
     add_bos: bool = True,
     stop_on_eos: bool = True,
+    overflow_policy: OverflowPolicy = "stop",
+    sliding_window_keep: int | None = None,
 ) -> GenerationResult:
     """Run KV-cached autoregressive generation and return structured metadata."""
     s_cfg = cfg if cfg is not None else SamplingConfig()
     max_ctx = model.config.max_seq_len
+    keep_len = _validate_overflow_policy(overflow_policy, max_ctx, sliding_window_keep)
     prompt_ids = resolve_prompt_ids(prompt, tokenizer, max_seq_len=max_ctx, add_bos=add_bos)
 
     t0 = time.perf_counter()
@@ -431,11 +473,21 @@ def generate_cached(
                     generated_ids.append(next_id)
                     seen_all.append(next_id)
 
-                    if step + 1 >= s_cfg.max_new_tokens or cache.remaining == 0:
+                    if step + 1 >= s_cfg.max_new_tokens:
                         break
-                    x_step = torch.tensor([[next_id]], dtype=torch.long, device=dev)
-                    logits, _ = model(x_step, kv_cache=cache)
-                    next_logits = logits[0, -1, :]
+                    if cache.remaining == 0:
+                        if overflow_policy == "stop":
+                            stopped_reason = "context_limit"
+                            break
+                        tail_ids = seen_all[-keep_len:]
+                        cache.reset()
+                        x_window = torch.tensor([tail_ids], dtype=torch.long, device=dev)
+                        logits, _ = model(x_window, kv_cache=cache)
+                        next_logits = logits[0, -1, :]
+                    else:
+                        x_step = torch.tensor([[next_id]], dtype=torch.long, device=dev)
+                        logits, _ = model(x_step, kv_cache=cache)
+                        next_logits = logits[0, -1, :]
         finally:
             model.train(was_training)
 

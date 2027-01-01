@@ -164,3 +164,28 @@ class KVCache:
             if zero_memory:
                 self._k[idx].zero_()
                 self._v[idx].zero_()
+
+    def evict_front(self, drop_count: int) -> int:
+        """Evict the oldest ``drop_count`` cached tokens from every layer, returning new ``seq_len``.
+
+        Important RoPE caveat:
+            For RoPE models like ``PIXIR-4180K``, shifting cached keys directly
+            leaves absolute rotary angles intact relative to earlier positions.
+            Prefer ``generator.py``'s ``overflow_policy="sliding_window"``, which
+            resets and re-prefills the trailing token IDs with clean RoPE positions
+            ``0 .. keep - 1``. This low-level helper keeps cache capacity bounded
+            when testing or using non-RoPE layouts.
+        """
+        cur = self.seq_len
+        if isinstance(drop_count, bool) or not isinstance(drop_count, int) or not (1 <= drop_count <= cur):
+            raise ValueError(f"drop_count must be in [1, {cur}], got {drop_count!r}.")
+        keep = cur - drop_count
+        if keep == 0:
+            self.reset()
+            return 0
+        for idx in range(self.n_layers):
+            # Clone before writing to prevent overlapping-slice aliasing issues.
+            self._k[idx][:, :, :keep, :].copy_(self._k[idx][:, :, drop_count:cur, :].clone())
+            self._v[idx][:, :, :keep, :].copy_(self._v[idx][:, :, drop_count:cur, :].clone())
+            self._layer_lens[idx] = keep
+        return keep
