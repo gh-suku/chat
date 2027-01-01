@@ -28,7 +28,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | Phase | Name | Days | Hours | Milestone | Status | Completed |
 | :--- | :--- | :--- | ---: | :--- | :--- | ---: |
 | **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | Complete | `10 / 10h` |
-| **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | In Progress | `5 / 15h` |
+| **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | In Progress | `10 / 15h` |
 | **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Not Started | `0 / 30h` |
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
@@ -38,7 +38,7 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`15 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`20 / 240h`** |
 
 ---
 
@@ -85,11 +85,16 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
   - **Blockers / carry-over for tomorrow:** `None` (commit/push Hour 5 closeout edits to `TRACKER.md` & `docs/DOCUMENTATION_LOG.md`; inspect `Hello`/`grammar` subword splits during Day 5 `analyze_tokens.py`)
 
 ### Day 4 — `PIXIRTokenizer` Wrapper Class *(2027-01-04)*
-- [ ] **Hour 1:** Design clean API for `src/pixir/tokenizer/pixir_tokenizer.py` (`encode`, `decode`, `encode_batch`, `save`, `load`, properties for special token IDs).
-- [ ] **Hour 2:** Implement `encode` (optional `add_bos`/`add_eos`, `max_length`, truncation) and `decode` (skip specials option, UTF-8 safety).
-- [ ] **Hour 3:** Implement `encode_batch` (right-padding with `<PAD>`, returning `input_ids` + `attention_mask`), `save`/`load` (`tokenizer.json` + `tokenizer_config.json`).
-- [ ] **Hour 4:** Write & run `tests/unit/test_tokenizer.py` (round-trip ASCII & UTF-8, emojis, empty string, unknown characters, truncation cap, batch padding masks, save/load identity).
-- [ ] **Hour 5:** Append `PIXIRTokenizer` entry (what/why/how/edge cases/tests) to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Design clean API for `src/pixir/tokenizer/pixir_tokenizer.py` (`encode`, `decode`, `encode_batch`, `save`, `load`, properties for special token IDs). *(Done 2027-01-01.)*
+- [x] **Hour 2:** Implement `encode` (optional `add_bos`/`add_eos`, `max_length`, truncation) and `decode` (skip specials option, UTF-8 safety). *(Done 2027-01-01: smart truncation keeps `<BOS>`/`<EOS>`; `normalize=False` default preserves exact spacing round-trips.)*
+- [x] **Hour 3:** Implement `encode_batch` (right-padding with `<PAD>`, returning `input_ids` + `attention_mask`), `save`/`load` (`tokenizer.json` + `tokenizer_config.json`). *(Done 2027-01-01: atomic save + vocab/special ID validation on load.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_tokenizer.py` (round-trip ASCII & UTF-8, emojis, empty string, unknown characters, truncation cap, batch padding masks, save/load identity). *(Done 2027-01-01: `122 passed in 5.59s` across `tests/unit`.)*
+- [x] **Hour 5:** Append `PIXIRTokenizer` entry (what/why/how/edge cases/tests) to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0019`; ready for owner commit & push.)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `5.0h` (Day 4 block; Phase 1 `10 / 15h`)
+  - **Tests run & result:** `pytest tests/unit -q -> 122 passed in 5.59s`
+  - **Doc log entry ID(s):** `#0019`
+  - **Blockers / carry-over for tomorrow:** `None` (commit & push Day 4; ready for Day 5 `scripts/analyze_tokens.py` & Phase 1 freeze)
 
 ### Day 5 — Token Efficiency Analysis & Phase 1 Freeze *(2027-01-05)*
 - [ ] **Hour 1:** Build `scripts/analyze_tokens.py` (chars/token, tokens/word, `UNK` rate, sample split visualizations across grammar, chat, and Q&A text).

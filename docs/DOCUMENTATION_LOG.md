@@ -545,3 +545,34 @@
 - **Follow-ups / Known Limitations:**
   - Commit & push Day 3 Hour 5 closeout edits (`TRACKER.md` + `docs/DOCUMENTATION_LOG.md`).
   - Next: **Phase 1 · Day 4 · Hour 1** — design and implement `src/pixir/tokenizer/pixir_tokenizer.py` (`PIXIRTokenizer` wrapper class).
+
+
+---
+
+### Entry #0019 — Implement & Test `PIXIRTokenizer` Wrapper Class (`pixir_tokenizer.py`)
+- **Date / Time:** 2027-01-01 15:39 (+05:30)
+- **Schedule Slot:** Phase 1 · Day 04 · Hours 1–5
+- **Change Type:** `ADDED`
+- **Previous Entry Ref:** `Updates #0016, #0018`
+- **Files & Symbols Touched:**
+  - `src/pixir/tokenizer/pixir_tokenizer.py` — `PIXIRTokenizer` (`__init__`, `backend`, `vocab_size`, `pad_token`/`bos_token`/`eos_token`/`unk_token`, `*_token_id`, `special_token_ids`, `norm_form`, `metadata`, `encode`, `decode`, `encode_batch`, `save`, `load`)
+  - `tests/unit/test_tokenizer.py` — 14 test functions (20+ parametrized assertions) covering properties, lossless round-trips, specials, truncation, UTF-8 safety, batch right-padding/masks, atomic save/load, and corruption guards
+  - `TRACKER.md` — ticked Day 4 Hours 1–5 (`Phase 1`: `10 / 15h`, `TOTAL`: `20 / 240h`)
+- **What Was Added / Changed:**
+  - Built the high-level `PIXIRTokenizer` interface wrapping trained HF `tokenizers.Tokenizer` artifacts (`tokenizer.json` + `tokenizer_config.json`) so model, dataset, SFT, RAG, and inference modules never couple directly to raw HF `tokenizers` internals.
+- **Why It Was Added / Changed:**
+  - Guarantee consistent special-token handling, truncation that keeps `<BOS>`/`<EOS>`, exact attention masks for right-padded batches, UTF-8-safe decoding for streaming, and strict validation when reloading tokenizer artifacts.
+- **How It Works:**
+  - `__init__` validates `Tokenizer` type, non-empty distinct special tokens, presence and uniqueness of special token IDs in vocab, and `norm_form in {"NFC", "NFKC"}`.
+  - `encode(text, *, add_bos=False, add_eos=False, max_length=None, truncate=True, normalize=False)`: defaults `normalize=False` so exact whitespace/newlines round-trip losslessly (HF's built-in `NFC` normalizer still runs). When `max_length` is set, reserves slots for requested `<BOS>`/`<EOS>` before truncating content tokens (or raises `ValueError` if `truncate=False`), ensuring `len(ids) <= max_length` and boundary tokens are never silently dropped.
+  - `decode(token_ids, *, skip_special_tokens=True)`: rejects `bool`, non-`int`, negative, and `>= vocab_size` IDs; returns `""` on empty sequences; decodes partial multi-byte emoji tokens safely without raising `UnicodeDecodeError`.
+  - `encode_batch(texts, *, pad=True, pad_to_max_length=False, ...)`: returns `{"input_ids": ..., "attention_mask": ...}` with right-padding (`<PAD>`) and binary masks (`1` real incl. `BOS`/`EOS`, `0` pad). Empty input returns empty lists.
+  - `save(output_dir)` writes `tokenizer.json` and `tokenizer_config.json` atomically via `.tmp` + `replace`, preserving provenance metadata (e.g., corpus SHA-256).
+  - `load(tokenizer_dir)` verifies both files exist, checks `vocab_size` matches `tokenizer.json`, and checks `special_token_ids` match when present.
+- **Tests Written & Verification:**
+  - File: `tests/unit/test_tokenizer.py` (run with full unit suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest tests/unit -q`
+  - Result: **`122 passed in 5.59s`** (exit code `0`) — 45 `test_config.py` + 38 `test_utils.py` + 25 `test_tokenizer_train.py` + 14 `test_tokenizer.py`
+- **Follow-ups / Known Limitations:**
+  - Commit & push Day 4 changes to `origin/main`.
+  - Next: **Phase 1 · Day 5** (`scripts/analyze_tokens.py`, run efficiency/fertility analysis on Colab's `tokenizer_v1`, inspect subword splits, decide freeze vs tune, log stats in `docs/BENCHMARKS_LOG.md`, mark Phase 1 complete!).
