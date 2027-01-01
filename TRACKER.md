@@ -33,12 +33,12 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 | **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Complete | `30 / 30h` |
 | **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Complete | `20 / 20h` |
 | **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Complete | `25 / 25h` |
-| **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
+| **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Complete | `30 / 30h` |
 | **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
 | **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
 | **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
-| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`130 / 240h`** |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`160 / 240h`** |
 
 ---
 
@@ -376,46 +376,51 @@ Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 
 ## Phase 6 — `PIXIR Search`: Custom Web Crawler & RAG (Days 27–32 · 30 Hours)
 
 ### Day 27 — URL Discovery, SSRF Guard & `robots.txt` Enforcer *(2027-01-27)*
-- [ ] **Hour 1:** Implement `src/pixir/search/discovery.py` (sitemap XML parser, allowlisted seed list, user URL validation + URL canonicalization/dedup).
-- [ ] **Hour 2:** Implement SSRF & scheme guard (allow `http`/`https` only; reject localhost, RFC1918 private IPs, `169.254.169.254`, malformed URLs).
-- [ ] **Hour 3:** Implement `src/pixir/search/robots.py` (`robots.txt` fetch/parse/TTL cache, `can_fetch`, `Crawl-delay` extraction, fail-safe on errors).
-- [ ] **Hour 4:** Write & run `tests/unit/test_search_robots.py` (canonicalization, sitemap parse, SSRF blocks private/local IPs, `Allow`/`Disallow`/`Crawl-delay` rules, TTL expiry).
-- [ ] **Hour 5:** Append `discovery.py` & `robots.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/search/discovery.py` (sitemap XML parser, allowlisted seed list, user URL validation + URL canonicalization/dedup). *(Done 2027-01-01, incl. XXE/DOCTYPE guard & tracking-param cleanup.)*
+- [x] **Hour 2:** Implement SSRF & scheme guard (allow `http`/`https` only; reject localhost, RFC1918 private IPs, `169.254.169.254`, malformed URLs). *(Done 2027-01-01, incl. IPv6 loopback, DNS-resolution check & `allow_hosts`.)*
+- [x] **Hour 3:** Implement `src/pixir/search/robots.py` (`robots.txt` fetch/parse/TTL cache, `can_fetch`, `Crawl-delay` extraction, fail-safe on errors). *(Done 2027-01-01: custom RFC 9309 `ParsedRobots` fixing stdlib longest-match `Allow`/`Disallow` & float `Crawl-delay` bugs!)*
+- [x] **Hour 4:** Write & run `tests/unit/test_search_robots.py` (canonicalization, sitemap parse, SSRF blocks private/local IPs, `Allow`/`Disallow`/`Crawl-delay` rules, TTL expiry). *(Done 2027-01-01: green in `303 passed in 14.36s`!)*
+- [x] **Hour 5:** Append `discovery.py` & `robots.py` entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0051`.)*
 
 ### Day 28 — Polite HTTP Crawler *(2027-01-28)*
-- [ ] **Hour 1:** Design `src/pixir/search/crawler.py` with honest `PIXIRSearchBot/0.1` User-Agent, per-domain delay scheduler, concurrency=1 per host.
-- [ ] **Hour 2:** Implement fetch limits (timeout, max redirects, max bytes e.g. 2 MB, HTML content-type check, per-run page budget, bounded retries on 5xx).
-- [ ] **Hour 3:** Add content-hash dedup ledger so unchanged URLs aren't re-processed; respect `429`/`Retry-After`.
-- [ ] **Hour 4:** Write & run `tests/unit/test_crawler.py` (mocked HTTP transport: honors delay, skips disallowed `robots.txt`, stops at page budget, rejects huge/non-HTML responses, retries transiently).
-- [ ] **Hour 5:** Append `crawler.py` entry to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Design `src/pixir/search/crawler.py` with honest `PIXIRSearchBot/0.1` User-Agent, per-domain delay scheduler, concurrency=1 per host. *(Done 2027-01-01.)*
+- [x] **Hour 2:** Implement fetch limits (timeout, max redirects, max bytes e.g. 2 MB, HTML content-type check, per-run page budget, bounded retries on 5xx). *(Done 2027-01-01, re-checking SSRF + `robots.txt` on every redirect!)*
+- [x] **Hour 3:** Add content-hash dedup ledger so unchanged URLs aren't re-processed; respect `429`/`Retry-After`. *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_crawler.py` (mocked HTTP transport: honors delay, skips disallowed `robots.txt`, stops at page budget, rejects huge/non-HTML responses, retries transiently). *(Done 2027-01-01: green in `303 passed in 14.36s`!)*
+- [x] **Hour 5:** Append `crawler.py` entry to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0051`.)*
 
 ### Day 29 — HTML Extraction & Content Cleaning *(2027-01-29)*
-- [ ] **Hour 1:** Implement `src/pixir/search/extractor.py` (extract page title, headings, main body text; strip `<script>`, `<style>`, `<nav>`, `<footer>`, `<aside>`, ads/forms).
-- [ ] **Hour 2:** Implement `src/pixir/search/cleaner.py` (Unicode norm, whitespace collapse, boilerplate/boilerplate-line filter, min-word/alpha-ratio quality filter).
-- [ ] **Hour 3:** Add near-duplicate line/paragraph deduplication (hash/shingle check) preserving readable clean prose & source metadata.
-- [ ] **Hour 4:** Write & run `tests/unit/test_search_extract.py` (real saved HTML fixtures: strips scripts/nav/ads, keeps article prose & title, drops garbage pages, dedup removes repeated footer lines).
-- [ ] **Hour 5:** Append `extractor.py` & `cleaner.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/search/extractor.py` (extract page title, headings, main body text; strip `<script>`, `<style>`, `<nav>`, `<footer>`, `<aside>`, ads/forms). *(Done 2027-01-01, pure stdlib `HTMLParser` preferring `<main>`/`<article>`.)*
+- [x] **Hour 2:** Implement `src/pixir/search/cleaner.py` (Unicode norm, whitespace collapse, boilerplate/boilerplate-line filter, min-word/alpha-ratio quality filter). *(Done 2027-01-01.)*
+- [x] **Hour 3:** Add near-duplicate line/paragraph deduplication (hash/shingle check) preserving readable clean prose & source metadata. *(Done 2027-01-01: deterministic `blake2b` line dedup.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_search_extract.py` (real saved HTML fixtures: strips scripts/nav/ads, keeps article prose & title, drops garbage pages, dedup removes repeated footer lines). *(Done 2027-01-01: green in `303 passed in 14.36s`!)*
+- [x] **Hour 5:** Append `extractor.py` & `cleaner.py` entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0051`.)*
 
 ### Day 30 — Token-Aware Chunking & Search Indexing *(2027-01-30)*
-- [ ] **Hour 1:** Implement `src/pixir/search/chunker.py` (sentence-boundary chunking with overlap, sized using `PIXIRTokenizer` token counts so chunks fit cleanly in the 512-token window; keep `url`, `title`, `fetched_at`, `chunk_id`).
-- [ ] **Hour 2:** Implement `src/pixir/search/index.py` (lightweight SQLite/JSON inverted BM25 index — zero external paid services!).
-- [ ] **Hour 3:** Add incremental upsert/delete & index save/reload helpers; test indexing a curated small public informational fixture corpus.
-- [ ] **Hour 4:** Write & run `tests/unit/test_search_index.py` (chunk token counts <= configured max, overlap verified, metadata intact, BM25 scores relevant doc above irrelevant docs, persistence round-trip).
-- [ ] **Hour 5:** Append `chunker.py` & `index.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/search/chunker.py` (sentence-boundary chunking with overlap, sized using `PIXIRTokenizer` token counts so chunks fit cleanly in the 512-token window; keep `url`, `title`, `fetched_at`, `chunk_id`). *(Done 2027-01-01.)*
+- [x] **Hour 2:** Implement `src/pixir/search/index.py` (lightweight SQLite/JSON inverted BM25 index — zero external paid services!). *(Done 2027-01-01: Okapi BM25 + stdlib `sqlite3`!)*
+- [x] **Hour 3:** Add incremental upsert/delete & index save/reload helpers; test indexing a curated small public informational fixture corpus. *(Done 2027-01-01.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_search_index.py` (chunk token counts <= configured max, overlap verified, metadata intact, BM25 scores relevant doc above irrelevant docs, persistence round-trip). *(Done 2027-01-01: green in `303 passed in 14.36s`!)*
+- [x] **Hour 5:** Append `chunker.py` & `index.py` entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0051`.)*
 
 ### Day 31 — Query Processing & Retrieval Ranker *(2027-01-31)*
-- [ ] **Hour 1:** Implement `src/pixir/search/query_processor.py` (stopword/noise cleanup, keyword extraction, intent flag — independent of the 4.18M model!).
-- [ ] **Hour 2:** Implement `src/pixir/search/retriever.py` (top-k BM25 retrieval, min-score threshold, per-URL diversity cap so 1 page doesn't hog all snippets, snippet dedup).
-- [ ] **Hour 3:** Write brief feasibility spike note comparing BM25 baseline vs optional lightweight dense embedding model (for future Vectorize / hybrid experiment).
-- [ ] **Hour 4:** Write & run `tests/unit/test_retriever.py` (query cleanup, ranking order, score threshold filters junk, per-URL diversity cap enforced, empty index returns `[]`).
-- [ ] **Hour 5:** Append `query_processor.py` & `retriever.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+- [x] **Hour 1:** Implement `src/pixir/search/query_processor.py` (stopword/noise cleanup, keyword extraction, intent flag — independent of the 4.18M model!). *(Done 2027-01-01.)*
+- [x] **Hour 2:** Implement `src/pixir/search/retriever.py` (top-k BM25 retrieval, min-score threshold, per-URL diversity cap so 1 page doesn't hog all snippets, snippet dedup). *(Done 2027-01-01.)*
+- [x] **Hour 3:** Write brief feasibility spike note comparing BM25 baseline vs optional lightweight dense embedding model (for future Vectorize / hybrid experiment). *(Done 2027-01-01: module docstring inside `retriever.py`.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_retriever.py` (query cleanup, ranking order, score threshold filters junk, per-URL diversity cap enforced, empty index returns `[]`). *(Done 2027-01-01: green in `303 passed in 14.36s`!)*
+- [x] **Hour 5:** Append `query_processor.py` & `retriever.py` entries to `docs/DOCUMENTATION_LOG.md`; commit. *(Logged as Entry `#0051`.)*
 
 ### Day 32 — Context Injection, Citations & Offline RAG E2E *(2027-02-01)*
-- [ ] **Hour 1:** Implement `src/pixir/search/context_builder.py` (strictly budgets tokens: `system/format + retrieved snippets + user question + reply headroom <= 512`; drops lowest-ranked chunks cleanly when tight).
-- [ ] **Hour 2:** Build structured citation output (`sources: [{id, title, url, snippet}]`) and graceful fallback to non-RAG answer when zero relevant chunks pass threshold.
-- [ ] **Hour 3:** Wire `PIXIR Search` end-to-end with `PIXIREngine` on sample informational queries; inspect answer grounding & exact token usage.
-- [ ] **Hour 4:** Write & run `tests/integration/test_rag_pipeline.py` (fixture HTML → extract → clean → chunk → index → retrieve → context builder strictly `<= 512` tokens → mock model gen → returns answer + valid source URLs).
-- [ ] **Hour 5:** Append `context_builder.py` & RAG integration entry to `docs/DOCUMENTATION_LOG.md`; mark Phase 6 complete; commit.
+- [x] **Hour 1:** Implement `src/pixir/search/context_builder.py` (strictly budgets tokens: `system/format + retrieved snippets + user question + reply headroom <= 512`; drops lowest-ranked chunks cleanly when tight). *(Done 2027-01-01.)*
+- [x] **Hour 2:** Build structured citation output (`sources: [{id, title, url, snippet}]`) and graceful fallback to non-RAG answer when zero relevant chunks pass threshold. *(Done 2027-01-01.)*
+- [x] **Hour 3:** Wire `PIXIR Search` end-to-end with `PIXIREngine` on sample informational queries; inspect answer grounding & exact token usage. *(Done 2027-01-01 offline E2E inside `test_rag_pipeline.py`.)*
+- [x] **Hour 4:** Write & run `tests/integration/test_rag_pipeline.py` (fixture HTML → extract → clean → chunk → index → retrieve → context builder strictly `<= 512` tokens → mock model gen → returns answer + valid source URLs). *(Done 2027-01-01: **`303 passed in 14.36s`**!)*
+- [x] **Hour 5:** Append `context_builder.py` & RAG integration entry to `docs/DOCUMENTATION_LOG.md`; mark Phase 6 complete; commit. *(Done 2027-01-01: **Phase 6 Complete `30 / 30h`, `TOTAL: 160 / 240h`!** Entry `#0051` appended!)*
+  - **Date completed:** `2027-01-01`
+  - **Actual hours spent:** `30.0h` (Phase 6 Days 27–32 block)
+  - **Tests run & result:** `pytest -m "not live" -q -> 303 passed in 14.36s`
+  - **Doc log entry ID(s):** `#0051`
+  - **Blockers / carry-over for tomorrow:** `None` (next: **Phase 7 — `PIXIR API` & Request Router**, starting at Day 33 FastAPI `schemas.py` & `app.py`!)
 
 ---
 

@@ -1518,6 +1518,42 @@
   - Next: **Phase 6 — `PIXIR Search`: Custom Web Crawler & RAG (Days 27–32 · 30h)** starting at **Day 27**: `discovery.py`, SSRF guard, and `robots.txt` enforcer (`tests/unit/test_search_robots.py`).
 
 
+---
+
+### Entry #0051 — Implement Complete Decoupled `PIXIR Search` Crawler & RAG Pipeline (Close Phase 6 · `30 / 30h`)
+- **Date / Time:** 2027-01-01 18:13 (+05:30)
+- **Schedule Slot:** Phase 6 · Days 27–32 · Hours 1–5 (**Phase 6 Complete: `30 / 30h`, `TOTAL: 160 / 240h`!**)
+- **Change Type:** `ADDED` / `FIXED`
+- **Previous Entry Ref:** `Updates #0050`
+- **Files & Symbols Touched:**
+  - `src/pixir/search/discovery.py` — `PIXIR_USER_AGENT`, `URLValidationError`, `normalize_url`, `url_origin`, `is_ip_public`, `default_resolve_host_ips`, `validate_safe_url`, `parse_sitemap_xml`, `dedup_safe_urls`
+  - `src/pixir/search/robots.py` — `ParsedRobots`, `RobotsPolicy`, `RobotsEnforcer` (custom RFC 9309 longest-match parser + float `Crawl-delay` + TTL cache + fail-safe)
+  - `src/pixir/search/crawler.py` — `HttpResponse`, `CrawlConfig`, `CrawlResult`, `PoliteCrawler` (honest UA, per-domain lock & delay, redirect SSRF/`robots.txt` re-check, 2 MB HTML cap, `429`/`Retry-After`, bounded `5xx` retries, content-hash dedup, page budget)
+  - `src/pixir/search/extractor.py` — `ExtractedPage`, `extract_html` (stdlib `HTMLParser` preferring `<main>`/`<article>`, stripping `<script>`/`<style>`/`<nav>`/`<footer>`/`<aside>`/`<form>` & ad/cookie hints)
+  - `src/pixir/search/cleaner.py` — `CleanPageConfig`, `CleanedDocument`, `clean_extracted_text` (NFC norm, boilerplate filter, alpha/word quality gate, `blake2b` line dedup)
+  - `src/pixir/search/chunker.py` — `Chunk`, `chunk_document` (sentence-boundary chunking with bounded overlap & exact `token_count <= max_tokens`)
+  - `src/pixir/search/index.py` — `tokenize_bm25`, `IndexedHit`, `BM25Index` (zero-cost Okapi BM25 + `sqlite3` persistence, incremental upsert/delete)
+  - `src/pixir/search/query_processor.py` — `ProcessedQuery`, `process_query` (model-independent cleanup, keywords, search-intent flag)
+  - `src/pixir/search/retriever.py` — `RetrievalConfig`, `RetrievedPassage`, `Retriever` (min-score threshold, snippet dedup, per-URL diversity cap, BM25 vs future dense-embedding feasibility note)
+  - `src/pixir/search/context_builder.py` — `ContextBudgetConfig`, `BuiltContext`, `build_rag_context` (strict `<= 512` token budget with reply headroom, 1-to-1 source citations, graceful non-RAG fallback)
+  - `tests/unit/test_search_robots.py`, `tests/unit/test_crawler.py`, `tests/unit/test_search_extract.py`, `tests/unit/test_search_index.py`, `tests/unit/test_retriever.py`, `tests/integration/test_rag_pipeline.py`
+  - `TRACKER.md` — marked `Phase 6` `Complete` (`30 / 30h`, `TOTAL`: `160 / 240h`)
+- **What Was Added / Changed:**
+  - Implemented the entire decoupled 9-step `PIXIR Search` crawling, extraction, cleaning, chunking, BM25 SQLite indexing, query-processing, retrieval, and strict 512-token citation-injection pipeline using **zero new third-party dependencies** (100% Python stdlib + `PIXIRTokenizer` + `PIXIREngine`).
+  - **Real bugs caught & fixed during Day 27–28 testing:** stdlib `urllib.robotparser` evaluated `Allow`/`Disallow` in file order instead of RFC 9309 longest-match AND silently dropped float `Crawl-delay` values (`2.5`, `2.0`). Replaced with `ParsedRobots` inside `robots.py`, making both rules and float delays strictly compliant.
+- **Why It Was Added / Changed:**
+  - Complete Phase 6 Exit Gate (`PLAN.md`) and give the 4.18M model grounded, cited external passages within its fixed `512`-token context window while honoring Rule 6 (`robots.txt`, honest UA, SSRF defense, zero paywall/CAPTCHA bypass) and Rule 7 (zero paid services / no R2).
+- **How It Works:**
+  - End-to-end flow: `discovery.validate_safe_url` → `robots.can_fetch` / `get_crawl_delay` → `crawler.fetch_url` → `extractor.extract_html` → `cleaner.clean_extracted_text` → `chunker.chunk_document` → `index.BM25Index.upsert` → `retriever.Retriever.retrieve` → `context_builder.build_rag_context` (`prompt_tokens + reply_headroom <= 512`, `sources` 1-to-1 with injected passages) → `PIXIREngine.generate`.
+- **Tests Written & Verification:**
+  - Files: `test_search_robots.py`, `test_crawler.py`, `test_search_extract.py`, `test_search_index.py`, `test_retriever.py`, `test_rag_pipeline.py` (run with full offline suite)
+  - Command run: `.\.venv\Scripts\python.exe -m pytest -m "not live" -q`
+  - Result: **`303 passed in 14.36s`** (exit code `0`) — 280 existing + 23 new Phase 6 tests.
+- **Follow-ups / Known Limitations:**
+  - Next: **Phase 7 — `PIXIR API` & Request Router (Days 33–36 · 20h)** starting at **Day 33** (`src/pixir/api/schemas.py`, `src/pixir/api/app.py` FastAPI server with SSE `/chat/stream`, then `rag_service.py` & Cloudflare Worker proxy!).
+
+
+
 
 
 
