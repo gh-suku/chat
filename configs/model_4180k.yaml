@@ -1,0 +1,29 @@
+# PIXIR-4180K Provisional Configuration (Phase 0 Baseline)
+# Exact d_ff and bias policy will be verified and locked in Phase 2 (Day 6)
+# via scripts/count_params.py (see ARCHITECTURE.md §2.2).
+
+model:
+  name: pixir-4180k
+  vocab_size: 8192
+  d_model: 192
+  n_layers: 6
+  n_heads: 6
+  d_ff: 736            # Provisional: 4,168,512 params (tied embeddings, bias=true)
+  max_seq_len: 512
+  dropout: 0.0
+  rope_theta: 10000.0
+  layer_norm_eps: 1.0e-5
+  use_bias: true
+  ln_bias: true
+  tie_embeddings: true
+
+tokenizer:
+  vocab_size: 8192
+  bos_token: "<BOS>"
+  eos_token: "<EOS>"
+  pad_token: "<PAD>"
+  unk_token: "<UNK>"
+
+project:
+  hf_repo_id: Sudhanshuu/pixir-4180k
+  seed: 42

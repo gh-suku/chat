@@ -1,0 +1,11 @@
+# PIXIR Phase 0 core dependencies
+# Install in a virtual environment: pip install -r requirements.txt
+# (Also mirrored in pyproject.toml; keep in sync when adding deps.)
+
+torch
+tokenizers
+datasets
+huggingface_hub
+safetensors
+pyyaml
+pytest>=8.0

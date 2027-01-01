@@ -1,0 +1,41 @@
+# PIXIR — Architecture Decision Records (ADRs)
+
+> Append new ADRs when major design choices change. Never delete old ADRs; mark superseded ones as `SUPERSEDED by ADR-XXX`.
+
+---
+
+### ADR-001: Build `PIXIR-4180K` From Scratch (No Pretrained Foundation)
+- **Status:** Accepted (2027-01-01)
+- **Context:** The primary goal of PIXIR is mastering modern LLM internals (tokenizer, RoPE, attention, training, KV caching, inference) rather than shipping a wrapper around an existing pretrained LLM.
+- **Decision:** Implement a ~4.18M-parameter decoder-only Transformer from scratch in PyTorch. No pretrained LLM weights may serve as the base model.
+- **Consequences:** Weak general-world knowledge initially — mitigated by narrow evaluation benchmarks and pairing with `PIXIR Search` (RAG).
+
+### ADR-002: Pre-Norm Decoder-Only Transformer with RoPE, GELU & Tied Embeddings
+- **Status:** Accepted (2027-01-01)
+- **Context:** Need a compact, modern, clean architecture around ~4.18M params and 512 context window.
+- **Decision:** 6 Pre-LayerNorm blocks, `d_model=192`, `n_heads=6` (`d_head=32`), provisional `d_ff=736` (to be verified/locked by `scripts/count_params.py`), RoPE on Q/K (0 extra params), GELU FFN, tied input/output embeddings (saves **1,572,864** parameters).
+- **Consequences:** Clean educational implementation and tight parameter efficiency; manual attention implemented first, `SDPA` benchmarked later (Phase 9).
+
+### ADR-003: Decouple `PIXIR Search` (RAG) From the 4.18M Model
+- **Status:** Accepted (2027-01-01)
+- **Context:** A 4.18M SLM cannot reliably store broad world facts or execute complex retrieval instructions.
+- **Decision:** Build `PIXIR Search` as an independent crawler, cleaner, chunker, index, and query-processing/retrieval layer that injects budgeted passages (≤ 512 total tokens) and attaches source URLs.
+- **Consequences:** Simpler, more reliable factual answers with verifiable citations; keeps the Transformer small and focused on generation.
+
+### ADR-004: Zero-Cost Infrastructure First (Exclude Cloudflare R2 Initially)
+- **Status:** Accepted (2027-01-01)
+- **Context:** Initial budget target is \$0 without requiring payment card setup for object storage.
+- **Decision:** Use GitHub (code/docs), Google Colab (GPU training), Google Drive (checkpoints/datasets), Hugging Face Hub (public model weights/tokenizer), Cloudflare Pages + Workers free tier (`chat.pixir.in`), separate inference host, and optional D1/Supabase. Exclude Cloudflare R2 initially.
+- **Consequences:** Free-tier deployments carry rate limits and possible cold/sleep periods — documented honestly to users.
+
+### ADR-005: Append-Only Living Documentation & Mandatory Test Cases
+- **Status:** Accepted (2027-01-01)
+- **Context:** Building from scratch over 48 days requires rock-solid correctness and preserved engineering memory of every decision, function, and fix.
+- **Decision:** Every code/config change requires (1) a sequential **append-only** entry in [DOCUMENTATION_LOG.md](DOCUMENTATION_LOG.md) explaining what, why, and how it works, and (2) passing automated test cases per [TESTING_STRATEGY.md](TESTING_STRATEGY.md).
+- **Consequences:** Slightly slower initial coding (Hour 4 tests + Hour 5 docs each day), dramatically fewer silent ML bugs and complete study documentation.
+
+### ADR-006: Separate Pretraining and Instruction Fine-Tuning Datasets
+- **Status:** Accepted (2027-01-01)
+- **Context:** Mixing eval/instruction examples into pretraining inflates metrics and hides real generalization limits.
+- **Decision:** Maintain separate corpora, manifests, and automated duplicate/overlap checks between Stage 1 pretraining, Stage 2 instruction SFT, and Stage 3 evaluation.
+- **Consequences:** Honest, trustworthy evaluation numbers suitable for a public model card.

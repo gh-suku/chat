@@ -1,0 +1,77 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Jupyter / Colab temp checkpoints
+.ipynb_checkpoints/
+*-Copy*.ipynb
+
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+
+# Model weights, checkpoints & large artifacts (host on Hugging Face / Drive, not Git)
+checkpoints/
+runs/
+artifacts/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.ckpt
+
+# Datasets & crawled raw caches
+data/raw/
+data/processed/
+data/cache/
+data/crawl/
+*.parquet
+*.jsonl.gz
+*.sqlite
+*.sqlite3
+*.db
+
+# Node / Web / Cloudflare Workers
+node_modules/
+.next/
+out/
+.wrangler/
+.dev.vars
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+Context.txt
+sml archi.jpg

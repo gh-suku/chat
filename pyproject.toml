@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pixir"
+version = "0.1.0"
+description = "PIXIR-4180K: From-scratch small language model and conversational AI platform"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = [
+    "torch",
+    "tokenizers",
+    "datasets",
+    "huggingface_hub",
+    "safetensors",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+markers = [
+    "slow: long-running training or benchmark sanity tests",
+    "live: opt-in tests hitting live deployed endpoints (Phase 10)",
+]

@@ -1,0 +1,432 @@
+# PIXIR — 48-Day × 5-Hours/Day Execution Tracker (240 Hours)
+
+> **Daily Rhythm ([RULES.md](RULES.md) — Rule 10):** Every single day has **5 focused hours**.
+> - **Hours 1–3:** Learn, design, and build the day's deliverable.
+> - **Hour 4:** Write and run **required test cases** (Rule 2 — no skipping!).
+> - **Hour 5:** **Append** full entries to [docs/DOCUMENTATION_LOG.md](docs/DOCUMENTATION_LOG.md) (what / why / how / tests — Rule 1), update [docs/BENCHMARKS_LOG.md](docs/BENCHMARKS_LOG.md) if applicable, tick checkboxes below, and commit clean code.
+
+---
+
+## Flexible Daily 5-Hour Clock Template
+
+Pick whichever 5-hour window fits your schedule (includes a recommended 15–30 min mid-session break outside the 5 focused hours):
+
+| Block | Morning Track | Afternoon Track | Evening Track | Primary Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| **Hour 1** | 07:00–08:00 | 13:00–14:00 | 18:00–19:00 | Review plan, study concept, scaffold / design |
+| **Hour 2** | 08:00–09:00 | 14:00–15:00 | 19:00–20:00 | Core implementation (Part A) |
+| **Hour 3** | 09:15–10:15 | 15:15–16:15 | 20:15–21:15 | Core implementation / integration (Part B) |
+| **Hour 4** | 10:15–11:15 | 16:15–17:15 | 21:15–22:15 | **Required test cases + debug + verify green** |
+| **Hour 5** | 11:15–12:15 | 17:15–18:15 | 22:15–23:15 | **Append `DOCUMENTATION_LOG.md` + update tracker + commit** |
+
+> **Baseline calendar start:** Day 1 = `2027-01-01` → Day 48 = `2027-02-17` (shift by +1 day whenever you take a rest day; never compress Hour 4 tests or Hour 5 docs!).
+
+---
+
+## Progress Dashboard
+
+| Phase | Name | Days | Hours | Milestone | Status | Completed |
+| :--- | :--- | :--- | ---: | :--- | :--- | ---: |
+| **Phase 0** | Foundation & Environment | Days 1–2 | 10h | — | In Progress | `4 / 10h` |
+| **Phase 1** | BPE Tokenizer (8,192 vocab) | Days 3–5 | 15h | — | Not Started | `0 / 15h` |
+| **Phase 2** | Transformer `PIXIR-4180K` | Days 6–11 | 30h | — | Not Started | `0 / 30h` |
+| **Phase 3** | Pretraining & HF Export | Days 12–17 | 30h | **M1 (Day 17)** | Not Started | `0 / 30h` |
+| **Phase 4** | Instruction Fine-Tuning & Eval | Days 18–21 | 20h | — | Not Started | `0 / 20h` |
+| **Phase 5** | Inference Engine & KV Cache | Days 22–26 | 25h | **M2 (Day 26)** | Not Started | `0 / 25h` |
+| **Phase 6** | `PIXIR Search` Crawler & RAG | Days 27–32 | 30h | — | Not Started | `0 / 30h` |
+| **Phase 7** | `PIXIR API` & CF Worker | Days 33–36 | 20h | — | Not Started | `0 / 20h` |
+| **Phase 8** | `PIXIR Chat` (`chat.pixir.in`) | Days 37–41 | 25h | **M3 (Day 41)** | Not Started | `0 / 25h` |
+| **Phase 9** | Optimization & Research Lab | Days 42–45 | 20h | — | Not Started | `0 / 20h` |
+| **Phase 10** | Public Launch & Hardening | Days 46–48 | 15h | **M4 (Day 48)** | Not Started | `0 / 15h` |
+| **TOTAL** | **Full Build (v0.1 → v1.0)** | **48 Days** | **240h** | **M1–M4** | — | **`4 / 240h`** |
+
+---
+
+## Phase 0 — Foundation & Environment (Days 1–2 · 10 Hours)
+
+### Day 1 — Accounts, Repo Skeleton & Config Core *(2027-01-01)*
+- [x] **Hour 1:** Verify GitHub (`gh-suku/chat`), create/verify Hugging Face account, confirm Google Colab + Drive access, check Cloudflare DNS dashboard for `pixir.in` / `chat.pixir.in` (no R2 setup). Read [RULES.md](RULES.md). *(Done 2027-01-01: all 5 verified; user owns & manages `pixir.in` on Cloudflare DNS — `chat.pixir.in` subdomain intentionally deferred until Phase 8/10 deployment; no R2 enabled.)*
+- [x] **Hour 2:** Create folder skeleton (`configs/`, `src/pixir/{tokenizer,model,training,inference,search,api,utils}/`, `scripts/`, `notebooks/`, `tests/{unit,integration,smoke}/`). Choose and add `LICENSE` + `.env.example`. *(Done 2027-01-01: MIT `LICENSE` added, `.env.example` created with placeholder vars only, repo skeleton created, HF repo ID set to `Sudhanshuu/pixir-4180k` across active docs.)*
+- [x] **Hour 3:** Set up Python venv, `pyproject.toml`, `requirements.txt` (PyTorch, `tokenizers`, `datasets`, `huggingface_hub`, `safetensors`, `pyyaml`, `pytest`), and implement `src/pixir/utils/config.py` + `configs/model_4180k.yaml`. *(Done 2027-01-01: Python 3.14.0 `.venv` created with `torch 2.16.0+cpu`, `tokenizers 1.0.1`, `datasets 5.2.0`, `huggingface_hub 2.9.0`, `safetensors 0.8.0`, `pyyaml 6.0.5`, `pytest 9.2.0`, editable `pixir 0.1.0`; SPDX license warning fixed. Pending Hour 4 `tests/unit/test_config.py` per Rule 2.)*
+- [x] **Hour 4:** Write & run `tests/unit/test_config.py` (valid load, missing key error, invalid type error, immutability). Run `pytest tests/unit/test_config.py -q`. *(Done 2027-01-01: `45 passed in 0.17s` in `.venv`.)*
+- [ ] **Hour 5:** Append Entry `#0002` to `docs/DOCUMENTATION_LOG.md` documenting `config.py` + repo setup, update Day 1 checkboxes, commit & push.
+
+### Day 2 — Seed, Logging & Colab + Drive Bridge *(2027-01-02)*
+- [ ] **Hour 1:** Implement `src/pixir/utils/seed.py` (deterministic Python/NumPy/PyTorch/CUDA seeding) and `src/pixir/utils/logging.py` (structured console/file logger without secrets).
+- [ ] **Hour 2:** Implement `src/pixir/utils/paths.py` (clean local vs Google Drive workspace resolver) and confirm PyTorch CPU/CUDA detection helper.
+- [ ] **Hour 3:** Create `notebooks/00_env_check.ipynb` — mount Google Drive, clone repo, install deps, verify GPU availability, test checkpoint write/read on Drive.
+- [ ] **Hour 4:** Write & run `tests/unit/test_utils.py` (seed reproducibility across repeated draws, logger redacts mock token strings, path resolver handles Windows & POSIX paths). Run `pytest tests/unit -q`.
+- [ ] **Hour 5:** Append entries for `seed.py`, `logging.py`, `paths.py`, and `00_env_check.ipynb` to `docs/DOCUMENTATION_LOG.md`; mark Phase 0 complete; commit.
+
+---
+
+## Phase 1 — BPE Tokenizer (Days 3–5 · 15 Hours)
+
+### Day 3 — Normalization, Corpus Prep & BPE Training *(2027-01-03)*
+- [ ] **Hour 1:** Study BPE mechanics (byte-level vs UTF-8 normalization, merges, special tokens). Select & log tokenizer corpus license in `docs/DATA_AND_CRAWLER_POLICY.md`.
+- [ ] **Hour 2:** Implement `src/pixir/tokenizer/normalize.py` (UTF-8 NFC/NFKC choice, whitespace cleanup, control-char stripping) and corpus loader.
+- [ ] **Hour 3:** Implement `src/pixir/tokenizer/train_bpe.py` using Hugging Face `tokenizers` (`vocab_size=8192`, special tokens `<BOS>`, `<EOS>`, `<PAD>`, `<UNK>`). Train initial tokenizer artifact locally/Colab.
+- [ ] **Hour 4:** Write & run `tests/unit/test_tokenizer_train.py` (vocab size == `8192`, unique special IDs, deterministic training on fixture corpus, normalization idempotency).
+- [ ] **Hour 5:** Append `normalize.py` & `train_bpe.py` entries to `docs/DOCUMENTATION_LOG.md`; update tracker; commit.
+
+### Day 4 — `PIXIRTokenizer` Wrapper Class *(2027-01-04)*
+- [ ] **Hour 1:** Design clean API for `src/pixir/tokenizer/pixir_tokenizer.py` (`encode`, `decode`, `encode_batch`, `save`, `load`, properties for special token IDs).
+- [ ] **Hour 2:** Implement `encode` (optional `add_bos`/`add_eos`, `max_length`, truncation) and `decode` (skip specials option, UTF-8 safety).
+- [ ] **Hour 3:** Implement `encode_batch` (right-padding with `<PAD>`, returning `input_ids` + `attention_mask`), `save`/`load` (`tokenizer.json` + `tokenizer_config.json`).
+- [ ] **Hour 4:** Write & run `tests/unit/test_tokenizer.py` (round-trip ASCII & UTF-8, emojis, empty string, unknown characters, truncation cap, batch padding masks, save/load identity).
+- [ ] **Hour 5:** Append `PIXIRTokenizer` entry (what/why/how/edge cases/tests) to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 5 — Token Efficiency Analysis & Phase 1 Freeze *(2027-01-05)*
+- [ ] **Hour 1:** Build `scripts/analyze_tokens.py` (chars/token, tokens/word, `UNK` rate, sample split visualizations across grammar, chat, and Q&A text).
+- [ ] **Hour 2:** Run analysis on diverse samples; inspect subword splits for common English words, punctuation, and typos (important for grammar correction!).
+- [ ] **Hour 3:** Tune normalization/pre-tokenizer only if clear defect found; re-run & compare metrics before freezing `v1` tokenizer config.
+- [ ] **Hour 4:** Write & run `tests/unit/test_analyze_tokens.py` + full `pytest tests/unit -q` regression pass (including re-verifying Day 4 tests after any tweak).
+- [ ] **Hour 5:** Append `analyze_tokens.py` + any tokenizer tuning entry to `docs/DOCUMENTATION_LOG.md`; log token stats in `docs/BENCHMARKS_LOG.md`; mark Phase 1 complete; commit.
+
+---
+
+## Phase 2 — Transformer Architecture `PIXIR-4180K` (Days 6–11 · 30 Hours)
+
+### Day 6 — Config, Parameter Counter & Token Embeddings *(2027-01-06)*
+- [ ] **Hour 1:** Implement `src/pixir/model/config.py` (`PIXIRConfig` dataclass with validation: `d_model % n_heads == 0`, even `d_head`, valid context/vocab).
+- [ ] **Hour 2:** Implement `src/pixir/model/embeddings.py` (token embedding `[V, d_model]` + tied output linear helper note).
+- [ ] **Hour 3:** Implement `scripts/count_params.py` (layer-by-layer table, deduplicating tied weights & excluding non-trainable buffers). Test `d_ff=736` (`4,168,512`), `d_ff=741` (`4,180,062`), and `d_ff=744` (`4,186,992`) — lock chosen `d_ff` and bias policy!
+- [ ] **Hour 4:** Write & run `tests/unit/test_params.py` (invalid config rejected, exact formula match, zero double-counting of tied weights, embeddings lookup shape `[B, T, 192]`).
+- [ ] **Hour 5:** Append `PIXIRConfig`, embeddings, and `count_params.py` to `docs/DOCUMENTATION_LOG.md`; record locked config in `docs/BENCHMARKS_LOG.md` & ADR-007 if `d_ff` changed; commit.
+
+### Day 7 — Rotary Positional Embeddings (RoPE) From Scratch *(2027-01-07)*
+- [ ] **Hour 1:** Work through 2D rotation matrix math on paper/notes for `d_head=32` (16 frequency pairs, $\theta=10000$).
+- [ ] **Hour 2:** Implement `src/pixir/model/rope.py` (`build_rope_cache(max_seq_len, d_head, base)` returning non-trainable `cos`, `sin` buffers).
+- [ ] **Hour 3:** Implement `apply_rope(x, cos, sin, position_offset=0)` supporting both prefill (`offset=0`, `T>1`) and cached decode (`offset=past_len`, `T=1`).
+- [ ] **Hour 4:** Write & run `tests/unit/test_rope.py` (shape check, L2-norm preservation `atol=1e-6`, relative-distance dot-product invariance `⟨RoPE(q,m), RoPE(k,n)⟩ == ⟨RoPE(q,m+d), RoPE(k,n+d)⟩`, `offset` equivalence vs slice, 0 trainable params, overflow error > `max_seq_len`).
+- [ ] **Hour 5:** Append `rope.py` entry (with math, shapes, invariants & test output) to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 8 — Causal Multi-Head Self-Attention (Manual PyTorch Ops) *(2027-01-08)*
+- [ ] **Hour 1:** Trace Q, K, V projection shapes, head reshape/transpose, scaling `1/√32`, lower-triangular mask, softmax, and output projection `Wo`.
+- [ ] **Hour 2:** Implement `src/pixir/model/attention.py` (`CausalSelfAttention`) with manual PyTorch matmuls, RoPE on Q & K only, explicit causal mask, optional dropout.
+- [ ] **Hour 3:** Add clean optional `past_kv=None` / `use_cache=False` interface stub (full KV cache class arrives in Phase 5, keeping architecture ready cleanly).
+- [ ] **Hour 4:** Write & run `tests/unit/test_attention.py` (output shape `[B, T, 192]`, **strict future-leak test**: modifying token `t+k` changes outputs `0..t` by `0.0`, attention weights sum to `1.0` & future weights are `0.0`, scaling factor check, zero NaN/Inf).
+- [ ] **Hour 5:** Append `attention.py` entry to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 9 — LayerNorm, GELU FFN & Decoder Block *(2027-01-09)*
+- [ ] **Hour 1:** Implement `src/pixir/model/ffn.py` (`FeedForward`: `Linear(192, d_ff) → GELU → Linear(d_ff, 192) → dropout`). Verify exact math and GELU activation.
+- [ ] **Hour 2:** Implement `src/pixir/model/block.py` (`DecoderBlock` using Pre-LayerNorm: `x + attn(ln1(x))` then `x + ffn(ln2(x))`).
+- [ ] **Hour 3:** Verify residual gradient highway behavior manually with print/hook inspection across 1 and 6 stacked blocks (no vanishing/exploding initial norms).
+- [ ] **Hour 4:** Write & run `tests/unit/test_ffn_block.py` (shapes, Pre-LN mean≈0/var≈1 check, residual identity when sublayer weights zeroed, backward gradients reach `ln1`, `attn`, `ln2`, `ffn`).
+- [ ] **Hour 5:** Append `ffn.py` & `block.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 10 — Full `PIXIRModel`, Weight Init & Overfit-1-Batch Sanity *(2027-01-10)*
+- [ ] **Hour 1:** Implement `src/pixir/model/transformer.py` (`PIXIRModel`: token emb, 6 `DecoderBlock`s, final `ln_f`, tied LM head using `F.linear(x, tok_emb.weight)`).
+- [ ] **Hour 2:** Implement GPT-style scaled weight initialization (normal `std=0.02`, residual output projection scaling `0.02 / sqrt(2 * n_layers)`, LayerNorm weights=1 / bias=0) and built-in `forward(..., targets=None)` cross-entropy loss helper.
+- [ ] **Hour 3:** Run live `scripts/count_params.py` on `PIXIRModel` and write a tiny overfit-1-batch diagnostic script to confirm the network actually learns!
+- [ ] **Hour 4:** Write & run `tests/unit/test_model.py` (`tok_emb.weight is lm_head.weight`, exact param count, full logits shape `[B, T, 8192]`, loss matches `F.cross_entropy`, every trainable param receives non-zero finite grad, **overfit 1 tiny batch drives loss < 0.2**).
+- [ ] **Hour 5:** Append `transformer.py` entry + verified param count to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit.
+
+### Day 11 — Architecture Audit, Edge Cases & Phase 2 Regression *(2027-01-11)*
+- [ ] **Hour 1:** Test edge shapes: `T=1`, `T=512`, `T=513` (must raise clear error), `B=1`, `B=8`, CPU & Colab GPU (if available).
+- [ ] **Hour 2:** Implement clean `save_pretrained_like` / `from_config` state-dict helpers ensuring tied weights serialize/reload without duplicate bloat (`safetensors` compatibility check).
+- [ ] **Hour 3:** Add activation/parameter memory estimator utility in `scripts/profile_model.py` and document forward/backward RAM requirements for Colab T4/CPU.
+- [ ] **Hour 4:** Write & run `tests/unit/test_model_edges.py` + run **entire** `pytest tests/unit -q` suite. Fix any edge bug with regression tests.
+- [ ] **Hour 5:** Append Day 11 entries to `docs/DOCUMENTATION_LOG.md`; update `ARCHITECTURE.md` if locked `d_ff` differed from provisional `736`; mark Phase 2 complete; commit.
+
+---
+
+## Phase 3 — Pretraining Pipeline & Foundation Training (Days 12–17 · 30 Hours)
+
+### Day 12 — Dataset Selection, Cleaning & Deduplication *(2027-01-12)*
+- [ ] **Hour 1:** Choose licensed open English pretraining corpus (small enough for Colab free tier, clean everyday English); record license, source, version in `docs/DATA_AND_CRAWLER_POLICY.md`.
+- [ ] **Hour 2:** Implement `src/pixir/training/data_clean.py` (encoding cleanup, whitespace norm, min/max doc length filter, exact-hash dedup).
+- [ ] **Hour 3:** Implement deterministic train / validation split creator saving split manifests & SHA256 hashes (strictly reserving held-out validation docs).
+- [ ] **Hour 4:** Write & run `tests/unit/test_data_clean.py` (deterministic output, duplicate removal, short/garbage drop, zero exact-overlap between train and val splits).
+- [ ] **Hour 5:** Append `data_clean.py` & dataset choice entry to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 13 — Tokenization Cache, Sequence Packing & DataLoader *(2027-01-13)*
+- [ ] **Hour 1:** Implement `scripts/prepare_pretrain_data.py` to tokenize cleaned splits once into compact memory-mapped binary token arrays (`uint16`, since vocab `8192 < 65535`!).
+- [ ] **Hour 2:** Implement `src/pixir/training/packer.py` & `dataset.py` (slice continuous packed stream with `EOS` separators into exact `512`-token windows returning `(x, y)` where `y` = `x` shifted by 1).
+- [ ] **Hour 3:** Configure PyTorch `DataLoader` (reproducible shuffle seed, pinned memory on CUDA, worker-safe RNG) and inspect decoded sample batches visually to verify correctness.
+- [ ] **Hour 4:** Write & run `tests/unit/test_dataset.py` (exact `uint16` range check, packed length == `512`, `y[t] == x[t+1]` alignment, zero train/val bleed, DataLoader batch shapes `[B, 512]`).
+- [ ] **Hour 5:** Append `packer.py`, `dataset.py`, `prepare_pretrain_data.py` to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 14 — Training Loop, LR Schedule & Drive Checkpointing *(2027-01-14)*
+- [ ] **Hour 1:** Implement `src/pixir/training/optim.py` (AdamW param groups: weight decay on 2D matrices only, 0 decay on LayerNorm/biases; linear warmup + cosine LR decay).
+- [ ] **Hour 2:** Implement `src/pixir/training/checkpoint.py` (atomic save/load of model, optimizer, scheduler, global step, best val loss, Python/NumPy/Torch RNG states to Google Drive).
+- [ ] **Hour 3:** Implement `src/pixir/training/train_pretrain.py` (gradient accumulation, grad clipping `1.0`, optional AMP `fp16`/`bf16`, periodic logging, checkpointing).
+- [ ] **Hour 4:** Write & run `tests/unit/test_checkpoint.py` & `test_optim.py` (warmup/cosine curve points, weight-decay group separation, save → reload resumes exact step & identical next-batch loss!).
+- [ ] **Hour 5:** Append `optim.py`, `checkpoint.py`, `train_pretrain.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 15 — Validation, Sample Generation & Colab Dry Run *(2027-01-15)*
+- [ ] **Hour 1:** Implement `src/pixir/training/eval.py` (no-grad validation loss & perplexity `exp(val_loss)` across fixed val batches, plus periodic greedy text sample logger).
+- [ ] **Hour 2:** Build `notebooks/01_pretrain_colab.ipynb` integrating Drive mount, data pull, config load, smoke run (100 steps), and auto-resume logic.
+- [ ] **Hour 3:** Run **Colab disconnect/resume drill**: run 50 steps, save checkpoint to Drive, restart runtime, resume to step 100, confirm smooth continuous loss curve.
+- [ ] **Hour 4:** Write & run `tests/unit/test_eval.py` (perplexity calculation accuracy, eval mode restores train mode & doesn't mutate weights, sample logger handles empty prompt).
+- [ ] **Hour 5:** Append `eval.py` & `01_pretrain_colab.ipynb` entries to `docs/DOCUMENTATION_LOG.md`; log dry-run metrics in `docs/BENCHMARKS_LOG.md`; commit.
+
+### Day 16 — Full Stage 1 Pretraining Run & Diagnostics *(2027-01-16)*
+- [ ] **Hour 1:** Launch Stage 1 pretraining on Colab GPU with saved config & fixed seed; record start time, hardware GPU type, batch size, effective tokens/step.
+- [ ] **Hour 2:** Monitor loss curve, gradient norms, LR schedule, and tokens/sec; verify no NaN spikes or throughput bottlenecks; verify periodic Drive checkpoints.
+- [ ] **Hour 3:** Inspect intermediate generated samples ("The sun rises in the…", basic English sentences); note fluency evolution over steps.
+- [ ] **Hour 4:** Write/run `tests/integration/test_train_smoke.py` locally on CPU tiny fixture verifying end-to-end `clean -> pack -> train 5 steps -> eval -> checkpoint -> resume` works identically.
+- [ ] **Hour 5:** Append Stage 1 training log & checkpoint locations to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit.
+
+### Day 17 — Stage 1 Eval, Hugging Face Export & **Milestone 1** *(2027-01-17)*
+- [ ] **Hour 1:** Finish/finalize Stage 1 checkpoint selection (lowest validation perplexity); generate standardized continuation probes.
+- [ ] **Hour 2:** Implement `scripts/export_hf.py` exporting `config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`, `generation_config.json`, `training_config.json`, `README.md` (from template), `LICENSE`.
+- [ ] **Hour 3:** Create public Hugging Face repo `Sudhanshuu/pixir-4180k`, upload `v0.1-base` (**verify zero secrets/private data!**), then test reloading in a clean fresh Python/Colab runtime.
+- [ ] **Hour 4:** Write & run `tests/integration/test_hf_roundtrip.py` (exported `safetensors` reloads into `PIXIRModel`, tied weights preserved, logits match pre-export `atol=1e-5`, first meaningful text generated from HF reload).
+- [ ] **Hour 5:** Append `export_hf.py` & **M1 achievement** entry to `docs/DOCUMENTATION_LOG.md`; log final Stage 1 metrics in `docs/BENCHMARKS_LOG.md`; mark Phase 3 & **M1** complete; commit & tag `v0.1-base`.
+
+---
+
+## Phase 4 — Instruction Fine-Tuning & Evaluation (Days 18–21 · 20 Hours)
+
+### Day 18 — Separate Instruction Dataset Curation *(2027-01-18)*
+- [ ] **Hour 1:** Define task schema covering grammar correction, sentence restructuring, message drafting, rewriting, simple explanations, and basic QA; register licenses in `docs/DATA_AND_CRAWLER_POLICY.md`.
+- [ ] **Hour 2:** Build `src/pixir/training/sft_prepare.py` to normalize examples into clean JSONL (`instruction`, `input`, `output`, `task_type`) — strictly separate from pretraining!
+- [ ] **Hour 3:** Implement automated leakage checker (`scripts/check_split_overlap.py`) scanning exact & normalized n-gram overlap between pretraining val/eval, SFT train, and SFT held-out test set.
+- [ ] **Hour 4:** Write & run `tests/unit/test_sft_prepare.py` (schema validation, empty example rejection, overlap checker catches planted duplicate and passes clean splits).
+- [ ] **Hour 5:** Append `sft_prepare.py` & `check_split_overlap.py` to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 19 — Chat Template & Assistant-Only Loss Masking *(2027-01-19)*
+- [ ] **Hour 1:** Design compact chat/instruction format tailored to 512-token context & 8,192 vocab (`<BOS>User: ...\nAssistant: ...<EOS>`).
+- [ ] **Hour 2:** Implement `src/pixir/training/chat_format.py` (format prompt, format full conversation, parse assistant reply cleanly).
+- [ ] **Hour 3:** Implement `src/pixir/training/sft_dataset.py` applying **`ignore_index = -100`** to all prompt and `<PAD>` tokens so gradients update only on assistant tokens!
+- [ ] **Hour 4:** Write & run `tests/unit/test_sft.py` (template round-trip, exact `-100` mask boundaries verified token-by-token, `<EOS>` is NOT masked, long prompt truncated without losing assistant target silently).
+- [ ] **Hour 5:** Append `chat_format.py` & `sft_dataset.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 20 — Stage 2 SFT Training Run *(2027-01-20)*
+- [ ] **Hour 1:** Implement `src/pixir/training/train_sft.py` (loads `v0.1-base` checkpoint, lower LR, early stopping on SFT val loss, Drive checkpoints).
+- [ ] **Hour 2:** Build `notebooks/02_sft_colab.ipynb` and run Stage 2 fine-tuning on Colab GPU.
+- [ ] **Hour 3:** Compare side-by-side outputs (`v0.1-base` vs `v0.2-instruct`) on identical prompts: `"Fix the grammar: i has a apple"`, rewrite requests, drafting, simple QA.
+- [ ] **Hour 4:** Write & run `tests/unit/test_train_sft_step.py` (confirms only assistant-masked tokens contribute to loss, early stopping triggers on flat/rising val loss fixture, weights diverge cleanly from base).
+- [ ] **Hour 5:** Append `train_sft.py` & SFT observations to `docs/DOCUMENTATION_LOG.md`; record SFT loss/val metrics in `docs/BENCHMARKS_LOG.md`; commit.
+
+### Day 21 — Stage 3 Evaluation Suite & `v0.2-instruct` Release *(2027-01-21)*
+- [ ] **Hour 1:** Implement `src/pixir/training/task_eval.py` computing val loss, perplexity, exact/normalized task accuracy (grammar fixtures), repetition rate (n-gram dup ratio), and unseen generalization probes.
+- [ ] **Hour 2:** Run full Stage 3 evaluation on held-out test set; catalog concrete failure modes honestly (hallucinations, repetition loops, length limits).
+- [ ] **Hour 3:** Export `v0.2-instruct` to Hugging Face Hub (`pixir-4180k`) with updated model card evaluation numbers & tag.
+- [ ] **Hour 4:** Write & run `tests/unit/test_task_eval.py` (synthetic perfect/repetitive/wrong fixtures yield exact expected accuracy & repetition scores) + full `pytest tests/unit -q`.
+- [ ] **Hour 5:** Append `task_eval.py` & failure-mode summary to `docs/DOCUMENTATION_LOG.md`; append Stage 3 metrics to `docs/BENCHMARKS_LOG.md`; mark Phase 4 complete; commit & tag `v0.2-instruct`.
+
+---
+
+## Phase 5 — Inference Engine & KV Caching (Days 22–26 · 25 Hours)
+
+### Day 22 — Sampling Engine & Baseline Autoregressive Generator *(2027-01-22)*
+- [ ] **Hour 1:** Implement `src/pixir/inference/sampling.py` (greedy argmax, temperature scaling, top-k filtering, top-p nucleus filtering, repetition penalty).
+- [ ] **Hour 2:** Implement non-cached baseline `generate()` and token-by-token streaming iterator (`yield` text chunks) with `EOS` stopping and `max_new_tokens` cap.
+- [ ] **Hour 3:** Guard UTF-8 multi-byte streaming decoding so partial byte sequences never yield garbled replacement characters.
+- [ ] **Hour 4:** Write & run `tests/unit/test_sampling.py` (greedy deterministic, `top_k=1 == greedy`, top-p keeps valid prob mass, repetition penalty lowers seen-token logit, `EOS` stops immediately, context cap enforced).
+- [ ] **Hour 5:** Append `sampling.py` & baseline `generator.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 23 — KV Cache Design & Tensor Allocation *(2027-01-23)*
+- [ ] **Hour 1:** Design `src/pixir/inference/kv_cache.py` (`KVCache` storing `[B, n_heads, max_seq_len, d_head]` pre-allocated buffers per layer + write cursor `seq_len` — matching exact verified `2.25 MiB @ FP16` / `4.50 MiB @ FP32` budget!).
+- [ ] **Hour 2:** Implement `update(layer_idx, new_k, new_v)`, `get(layer_idx)`, `reset()`, `byte_size()`, and overflow check.
+- [ ] **Hour 3:** Trace prefill (`seq_len=0, T=prompt_len`) vs single-token decode (`seq_len=cursor, T=1`) index updates carefully.
+- [ ] **Hour 4:** Write & run `tests/unit/test_kv_cache.py` (exact tensor shapes, `byte_size()` matches formula `2*L*H*D*max_T*bytes`, incremental appends match full concat, `reset()` zeros cursor, overflow raises clear error).
+- [ ] **Hour 5:** Append `kv_cache.py` entry to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 24 — Integrate KV Cache Into Attention & Model *(2027-01-24)*
+- [ ] **Hour 1:** Wire `kv_cache` through `CausalSelfAttention.forward` (apply RoPE at `position_offset = kv_cache.seq_len`, append new K/V, attend query over `0 .. past + T - 1` with shifted causal mask!).
+- [ ] **Hour 2:** Wire `kv_cache` through `DecoderBlock` and `PIXIRModel.forward(..., kv_cache=None)`, plus `generate_cached()` in `generator.py`.
+- [ ] **Hour 3:** Debug any subtle offset/mask mismatches between prefill and decode until FP32 outputs match numerically to machine tolerance!
+- [ ] **Hour 4:** Write & run `tests/unit/test_kv_equivalence.py` (**critical test**: compare cached prefill+decode logits step-by-step against full uncached recompute across `B=1,2`, varying prompt lengths, `T=1`, `max_abs_diff < 1e-4` FP32; identical greedy output sequence!).
+- [ ] **Hour 5:** Append KV-cache integration entries (`Updates` referencing earlier attention/model Entry IDs!) to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 25 — Eviction Policy, Memory Profiling & Latency Benchmarks *(2027-01-25)*
+- [ ] **Hour 1:** Add safe context-window overflow policy (sliding window or clean stop/truncate when reaching `512` tokens — remembering KV cache does **not** extend max context!).
+- [ ] **Hour 2:** Implement `src/pixir/inference/benchmark.py` measuring `TTFT`, `tokens/sec`, `prefill ms`, `decode ms/tok`, `cache memory`, and `peak RAM/VRAM` with warmup runs.
+- [ ] **Hour 3:** Run reproducible **No-Cache vs KV-Cache** benchmarks across prompt lengths (`16, 64, 128, 256`) and generation lengths (`32, 64, 128`) on CPU and Colab GPU; save JSON outputs.
+- [ ] **Hour 4:** Write & run `tests/unit/test_benchmark.py` & eviction tests (schema check, warmup excluded, overflow sliding/stop policy never crashes or exceeds `512` RoPE cache).
+- [ ] **Hour 5:** Append `benchmark.py` + eviction entries to `docs/DOCUMENTATION_LOG.md`; log **Baseline vs KV-Cache** tables in `docs/BENCHMARKS_LOG.md`; commit.
+
+### Day 26 — CLI Tester, HF Engine Loader & **Milestone 2** *(2027-01-26)*
+- [ ] **Hour 1:** Implement `src/pixir/inference/engine.py` (clean high-level `PIXIREngine.from_hf("Sudhanshuu/pixir-4180k")` loader wrapping tokenizer, model, KV cache, and thread-safe streaming).
+- [ ] **Hour 2:** Implement `src/pixir/inference/cli.py` (interactive terminal chat with streaming tokens, `/stats`, `/reset`, temperature/top-p flags).
+- [ ] **Hour 3:** End-to-end test reloading `v0.2-instruct` from HF Hub, chatting interactively, inspecting token speed & quality.
+- [ ] **Hour 4:** Write & run `tests/integration/test_engine.py` (mocked load, concurrent sequential requests reset cache cleanly with zero cross-user leakage!) + full `pytest -m "not live" -q`.
+- [ ] **Hour 5:** Append `engine.py`, `cli.py`, and **M2 achievement** entry to `docs/DOCUMENTATION_LOG.md`; mark Phase 5 & **M2** complete; commit.
+
+---
+
+## Phase 6 — `PIXIR Search`: Custom Web Crawler & RAG (Days 27–32 · 30 Hours)
+
+### Day 27 — URL Discovery, SSRF Guard & `robots.txt` Enforcer *(2027-01-27)*
+- [ ] **Hour 1:** Implement `src/pixir/search/discovery.py` (sitemap XML parser, allowlisted seed list, user URL validation + URL canonicalization/dedup).
+- [ ] **Hour 2:** Implement SSRF & scheme guard (allow `http`/`https` only; reject localhost, RFC1918 private IPs, `169.254.169.254`, malformed URLs).
+- [ ] **Hour 3:** Implement `src/pixir/search/robots.py` (`robots.txt` fetch/parse/TTL cache, `can_fetch`, `Crawl-delay` extraction, fail-safe on errors).
+- [ ] **Hour 4:** Write & run `tests/unit/test_search_robots.py` (canonicalization, sitemap parse, SSRF blocks private/local IPs, `Allow`/`Disallow`/`Crawl-delay` rules, TTL expiry).
+- [ ] **Hour 5:** Append `discovery.py` & `robots.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 28 — Polite HTTP Crawler *(2027-01-28)*
+- [ ] **Hour 1:** Design `src/pixir/search/crawler.py` with honest `PIXIRSearchBot/0.1` User-Agent, per-domain delay scheduler, concurrency=1 per host.
+- [ ] **Hour 2:** Implement fetch limits (timeout, max redirects, max bytes e.g. 2 MB, HTML content-type check, per-run page budget, bounded retries on 5xx).
+- [ ] **Hour 3:** Add content-hash dedup ledger so unchanged URLs aren't re-processed; respect `429`/`Retry-After`.
+- [ ] **Hour 4:** Write & run `tests/unit/test_crawler.py` (mocked HTTP transport: honors delay, skips disallowed `robots.txt`, stops at page budget, rejects huge/non-HTML responses, retries transiently).
+- [ ] **Hour 5:** Append `crawler.py` entry to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 29 — HTML Extraction & Content Cleaning *(2027-01-29)*
+- [ ] **Hour 1:** Implement `src/pixir/search/extractor.py` (extract page title, headings, main body text; strip `<script>`, `<style>`, `<nav>`, `<footer>`, `<aside>`, ads/forms).
+- [ ] **Hour 2:** Implement `src/pixir/search/cleaner.py` (Unicode norm, whitespace collapse, boilerplate/boilerplate-line filter, min-word/alpha-ratio quality filter).
+- [ ] **Hour 3:** Add near-duplicate line/paragraph deduplication (hash/shingle check) preserving readable clean prose & source metadata.
+- [ ] **Hour 4:** Write & run `tests/unit/test_search_extract.py` (real saved HTML fixtures: strips scripts/nav/ads, keeps article prose & title, drops garbage pages, dedup removes repeated footer lines).
+- [ ] **Hour 5:** Append `extractor.py` & `cleaner.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 30 — Token-Aware Chunking & Search Indexing *(2027-01-30)*
+- [ ] **Hour 1:** Implement `src/pixir/search/chunker.py` (sentence-boundary chunking with overlap, sized using `PIXIRTokenizer` token counts so chunks fit cleanly in the 512-token window; keep `url`, `title`, `fetched_at`, `chunk_id`).
+- [ ] **Hour 2:** Implement `src/pixir/search/index.py` (lightweight SQLite/JSON inverted BM25 index — zero external paid services!).
+- [ ] **Hour 3:** Add incremental upsert/delete & index save/reload helpers; test indexing a curated small public informational fixture corpus.
+- [ ] **Hour 4:** Write & run `tests/unit/test_search_index.py` (chunk token counts <= configured max, overlap verified, metadata intact, BM25 scores relevant doc above irrelevant docs, persistence round-trip).
+- [ ] **Hour 5:** Append `chunker.py` & `index.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 31 — Query Processing & Retrieval Ranker *(2027-01-31)*
+- [ ] **Hour 1:** Implement `src/pixir/search/query_processor.py` (stopword/noise cleanup, keyword extraction, intent flag — independent of the 4.18M model!).
+- [ ] **Hour 2:** Implement `src/pixir/search/retriever.py` (top-k BM25 retrieval, min-score threshold, per-URL diversity cap so 1 page doesn't hog all snippets, snippet dedup).
+- [ ] **Hour 3:** Write brief feasibility spike note comparing BM25 baseline vs optional lightweight dense embedding model (for future Vectorize / hybrid experiment).
+- [ ] **Hour 4:** Write & run `tests/unit/test_retriever.py` (query cleanup, ranking order, score threshold filters junk, per-URL diversity cap enforced, empty index returns `[]`).
+- [ ] **Hour 5:** Append `query_processor.py` & `retriever.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 32 — Context Injection, Citations & Offline RAG E2E *(2027-02-01)*
+- [ ] **Hour 1:** Implement `src/pixir/search/context_builder.py` (strictly budgets tokens: `system/format + retrieved snippets + user question + reply headroom <= 512`; drops lowest-ranked chunks cleanly when tight).
+- [ ] **Hour 2:** Build structured citation output (`sources: [{id, title, url, snippet}]`) and graceful fallback to non-RAG answer when zero relevant chunks pass threshold.
+- [ ] **Hour 3:** Wire `PIXIR Search` end-to-end with `PIXIREngine` on sample informational queries; inspect answer grounding & exact token usage.
+- [ ] **Hour 4:** Write & run `tests/integration/test_rag_pipeline.py` (fixture HTML → extract → clean → chunk → index → retrieve → context builder strictly `<= 512` tokens → mock model gen → returns answer + valid source URLs).
+- [ ] **Hour 5:** Append `context_builder.py` & RAG integration entry to `docs/DOCUMENTATION_LOG.md`; mark Phase 6 complete; commit.
+
+---
+
+## Phase 7 — `PIXIR API` & Request Router (Days 33–36 · 20 Hours)
+
+### Day 33 — API Schemas & FastAPI Inference Server *(2027-02-02)*
+- [ ] **Hour 1:** Implement `src/pixir/api/schemas.py` (Pydantic request/response models for `/health`, `/chat`, `/chat/stream`, `/search`, `/metrics` with strict max-length limits).
+- [ ] **Hour 2:** Implement `src/pixir/api/app.py` (FastAPI server loading `PIXIREngine` on startup, exposing `/health` and `/chat`).
+- [ ] **Hour 3:** Implement `/chat/stream` using Server-Sent Events (SSE) emitting typed JSON events: `sources`, `token`, `done`, `error`.
+- [ ] **Hour 4:** Write & run `tests/unit/test_api_schemas.py` & `tests/integration/test_api_server.py` (validates empty/oversized rejection `422`, `/health` JSON shape, `/chat` response, SSE event ordering & valid `done` terminator).
+- [ ] **Hour 5:** Append `schemas.py` & `app.py` entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 34 — RAG Integration, Timeouts & Hardening *(2027-02-03)*
+- [ ] **Hour 1:** Implement `src/pixir/api/rag_service.py` connecting `web_search=true` requests to `PIXIR Search` + `context_builder` cleanly.
+- [ ] **Hour 2:** Add `/search` endpoint (optional gated debug), request IDs, generation timeouts, cancellation on client disconnect, safe error handler (zero raw tracebacks!).
+- [ ] **Hour 3:** Add `/metrics` aggregate counters (request count, avg TTFT/latency, active streams — zero prompt text or PII stored).
+- [ ] **Hour 4:** Write & run `tests/integration/test_api_rag.py` (mocked RAG returns sources + answer, timeout returns clean `504/503`, client error hides traceback, `/metrics` contains no prompt text).
+- [ ] **Hour 5:** Append `rag_service.py` & server hardening entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 35 — Cloudflare Worker API Router *(2027-02-04)*
+- [ ] **Hour 1:** Scaffold `worker/` (`wrangler.toml`, `src/index.ts`, TypeScript types, NO R2 bindings).
+- [ ] **Hour 2:** Implement proxy routing for `/api/health`, `/api/chat`, `/api/chat/stream` (streaming pass-through preserving SSE headers!), CORS allowlist (`chat.pixir.in` + localhost dev).
+- [ ] **Hour 3:** Implement lightweight rate limiting + clean `503` offline message when separate inference host is sleeping/unreachable; pass backend shared secret via Worker env secret (never in code).
+- [ ] **Hour 4:** Write & run `worker/test/` unit/contract tests (CORS preflight, SSE stream passthrough, backend-down `503`, oversized payload `413`, rate limit `429`, missing secret rejected safely).
+- [ ] **Hour 5:** Append Cloudflare Worker entry to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 36 — Optional DB Schema & Security Audit *(2027-02-05)*
+- [ ] **Hour 1:** Write optional minimal `db/schema.sql` (D1 or Supabase free tier: sessions, message metadata — kept optional for v1 prototype).
+- [ ] **Hour 2:** Document local + free-tier separate inference runner setup (env vars, secret setup, startup script) without committing credentials.
+- [ ] **Hour 3:** Manual security review: headers, CORS, body size limits, SSRF paths, prompt logging off, `.gitignore` check.
+- [ ] **Hour 4:** Run full API + Worker + Python regression suite (`pytest -m "not live" -q` + Worker tests). Fix any failing check.
+- [ ] **Hour 5:** Append Day 36 entries to `docs/DOCUMENTATION_LOG.md`; mark Phase 7 complete; commit.
+
+---
+
+## Phase 8 — `PIXIR Chat` Frontend (`chat.pixir.in`) (Days 37–41 · 25 Hours)
+
+### Day 37 — Web App Setup & Layout Shell *(2027-02-06)*
+- [ ] **Hour 1:** Scaffold `web/` (React / Next.js static-export friendly for Cloudflare Pages free tier), TypeScript, lint & test runner.
+- [ ] **Hour 2:** Define clean minimal design tokens (typography, spacing, accessible color contrast, dark/light harmony) matching PIXIR identity.
+- [ ] **Hour 3:** Build responsive shell: collapsible sidebar (New Chat + History list), main thread area, bottom composer, honest subtle status pill ("Experimental 4.18M SLM · Free Tier").
+- [ ] **Hour 4:** Write & run `web/__tests__/layout.test.*` (renders shell cleanly, mobile toggle works, zero console errors/warnings, accessible labels present).
+- [ ] **Hour 5:** Append `web/` shell entry to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 38 — Streaming Chat Composer & Error States *(2027-02-07)*
+- [ ] **Hour 1:** Build typed API client + resilient SSE stream parser handling split TCP chunks, `sources`, `token`, `done`, `error` events, and `AbortController` stop.
+- [ ] **Hour 2:** Wire composer: text input (`Enter` send, `Shift+Enter` newline), Send button (disabled when empty/streaming), Stop button during generation.
+- [ ] **Hour 3:** Build friendly error & offline states (inference host resting `503`, rate limit `429`, Retry button preserving draft).
+- [ ] **Hour 4:** Write & run `web/__tests__/sse_and_composer.test.*` (split-chunk SSE reassembly, Stop cancels stream, offline `503` shows banner & Retry, Enter/Shift+Enter behavior).
+- [ ] **Hour 5:** Append API client & composer entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 39 — History, Copy, Regenerate & Quick Task Chips *(2027-02-08)*
+- [ ] **Hour 1:** Implement client-side conversation history store (`localStorage` with schema version & corrupt-JSON guard; future DB adapter seam).
+- [ ] **Hour 2:** Wire New Conversation, switch conversation, delete conversation, auto-title from first prompt.
+- [ ] **Hour 3:** Implement Copy Response (clipboard feedback toast), Regenerate Response, and subtle starter chips ("Fix grammar", "Rewrite message", "Simple explanation").
+- [ ] **Hour 4:** Write & run `web/__tests__/history_actions.test.*` (persist/reload history, corrupt storage recovery, Copy writes exact text, Regenerate replaces last assistant reply cleanly).
+- [ ] **Hour 5:** Append history & actions entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 40 — Web-Assisted Toggle, Citations & Safe Markdown *(2027-02-09)*
+- [ ] **Hour 1:** Add Web-Assisted Answer toggle in composer passing `web_search: true/false` to API.
+- [ ] **Hour 2:** Build collapsible Source References panel below assistant replies showing numbered title, domain, snippet, and safe external link (`target="_blank" rel="noopener noreferrer"`).
+- [ ] **Hour 3:** Add sanitized Markdown renderer (allow safe formatting/code blocks, strip raw HTML/scripts, validate URL schemes — allow `http`/`https` only!).
+- [ ] **Hour 4:** Write & run `web/__tests__/security_and_sources.test.*` (**XSS test**: `<script>`, `onerror=`, `javascript:` URLs are stripped/neutralized; citations render cleanly with `noopener noreferrer`; toggle sends correct flag).
+- [ ] **Hour 5:** Append toggle, citations & Markdown sanitizer entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 41 — Accessibility, Preview Deploy & **Milestone 3** *(2027-02-10)*
+- [ ] **Hour 1:** Keyboard navigation, focus management, ARIA live announcements for streaming replies, mobile viewport overflow audit (`375px`, `768px`, `1440px`).
+- [ ] **Hour 2:** Configure Cloudflare Pages preview build (zero R2, env var pointing to Worker API URL).
+- [ ] **Hour 3:** Walk through full live preview flow: direct chat, grammar fix, rewrite, web-assisted query with clickable sources, offline fallback check.
+- [ ] **Hour 4:** Run full Web + Worker + Python offline suites; fix any defect found with regression tests.
+- [ ] **Hour 5:** Append preview deploy & **M3 achievement** entry to `docs/DOCUMENTATION_LOG.md`; mark Phase 8 & **M3** complete; commit.
+
+---
+
+## Phase 9 — Optimization & Research Benchmarks (Days 42–45 · 20 Hours)
+
+### Day 42 — `SDPA` vs Manual Attention Benchmark *(2027-02-11)*
+- [ ] **Hour 1:** Add optional `attn_backend="manual" | "sdpa"` flag inside `CausalSelfAttention` keeping manual PyTorch path as the educational default.
+- [ ] **Hour 2:** Run numerical equivalence checks (prefill & KV-cached decode) between `manual` and `F.scaled_dot_product_attention`.
+- [ ] **Hour 3:** Benchmark forward/backward/inference latency & peak memory on CPU and Colab GPU across seq lengths `64, 128, 256, 512`.
+- [ ] **Hour 4:** Write & run `tests/unit/test_sdpa_equiv.py` (outputs match `atol=1e-5` FP32, causal mask preserved with zero future leak, KV-cached path matches).
+- [ ] **Hour 5:** Append `sdpa` flag entry to `docs/DOCUMENTATION_LOG.md`; append comparison table to `docs/BENCHMARKS_LOG.md`; commit.
+
+### Day 43 — KV-Cache Layout & Precision Experiments *(2027-02-12)*
+- [ ] **Hour 1:** Benchmark pre-allocated contiguous cache vs dynamic `torch.cat` cache to quantify allocation overhead directly!
+- [ ] **Hour 2:** Test `FP32` vs `FP16`/`BF16` KV cache (measure exact memory drop from `4.50 MiB` → `2.25 MiB` @ 512 ctx, speed delta, logit drift).
+- [ ] **Hour 3:** Prototype optional `INT8` per-token/per-channel KV quantization experiment (`1.125 MiB` @ 512 ctx) on an isolated experimental flag.
+- [ ] **Hour 4:** Write & run `tests/unit/test_kv_experiments.py` (all cache modes preserve shapes, FP16/INT8 drift stays inside documented tolerance, default FP32 path untouched).
+- [ ] **Hour 5:** Append experiment entries to `docs/DOCUMENTATION_LOG.md`; record full numbers in `docs/BENCHMARKS_LOG.md`; commit.
+
+### Day 44 — Weight Quantization & Context-Window Study *(2027-02-13)*
+- [ ] **Hour 1:** Run dynamic INT8 / weight-only quantization experiment on `PIXIR-4180K` Linear layers; measure checkpoint size, RAM, and CPU `tokens/sec`.
+- [ ] **Hour 2:** Evaluate quantized model on Stage 3 validation perplexity + grammar task accuracy (keep only if quality drop is acceptable!).
+- [ ] **Hour 3:** Document a small empirical RoPE scaling / context-extension feasibility note (> 512 tokens) verifying why KV caching alone isn't enough.
+- [ ] **Hour 4:** Write & run `tests/unit/test_quant_sanity.py` (quantized model loads, finite logits, passes core sanity prompts, size strictly smaller than FP32).
+- [ ] **Hour 5:** Append quantization & context-study entries to `docs/DOCUMENTATION_LOG.md` & `docs/BENCHMARKS_LOG.md`; commit.
+
+### Day 45 — Research Synthesis & Optimization Lock *(2027-02-14)*
+- [ ] **Hour 1:** Document exploratory notes (future v2 ideas, NOT v1 promises) on tokenizer fertility, speculative decoding, distillation, and hybrid RAG embeddings.
+- [ ] **Hour 2:** Decide which verified Phase 9 optimizations become defaults in `v1.0` (must beat baseline on speed/mem AND pass quality gate — ADR-008!).
+- [ ] **Hour 3:** Clean up dead experimental toggles or clearly isolate experimental flags behind config options.
+- [ ] **Hour 4:** Run full regression suite (`pytest -m "not live" -q` + Worker + Web) confirming zero regressions from Phase 9 changes.
+- [ ] **Hour 5:** Append research summary & ADR-008 to `docs/DOCUMENTATION_LOG.md` / `docs/DECISIONS.md`; mark Phase 9 complete; commit.
+
+---
+
+## Phase 10 — Public Launch & Hardening (Days 46–48 · 15 Hours)
+
+### Day 46 — Production DNS, Cloudflare Deploy & Rate Limits *(2027-02-15)*
+- [ ] **Hour 1:** Configure Cloudflare DNS records for `pixir.in` and `chat.pixir.in`, confirm HTTPS/TLS strict mode, security headers (`CSP`, `X-Content-Type-Options`, `Referrer-Policy`).
+- [ ] **Hour 2:** Deploy production `PIXIR Chat` to Cloudflare Pages & production `PIXIR API` Worker route (`chat.pixir.in/api/*`); verify zero R2 usage.
+- [ ] **Hour 3:** Configure production rate limits, origin CORS lock to `https://chat.pixir.in`, and inference host secrets.
+- [ ] **Hour 4:** Write & run `tests/smoke/test_live_deployment.py` (`@pytest.mark.live`: DNS/TLS, `/health`, direct chat, SSE streaming, web-assisted cited query, `429` limit check).
+- [ ] **Hour 5:** Append production deploy entry to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 47 — Monitoring, Final Model Card & Legal/Security Audit *(2027-02-16)*
+- [ ] **Hour 1:** Verify lightweight monitoring/uptime checks, structured non-PII logs, and clear incident note for free-tier cold starts.
+- [ ] **Hour 2:** Finalize public Hugging Face `pixir-4180k` model card (`README.md`) with exact final param count, licenses, measured evals, benchmarks, known limitations, and version history.
+- [ ] **Hour 3:** Run secret scan across working tree & git history; verify zero credentials, raw datasets, private data, or stray checkpoints tracked.
+- [ ] **Hour 4:** Audit all docs (`README.md`, `PLAN.md`, `ARCHITECTURE.md`, `RULES.md`, `DATA_AND_CRAWLER_POLICY.md`) for consistency with deployed `v1.0` reality.
+- [ ] **Hour 5:** Append audit & HF finalization entries to `docs/DOCUMENTATION_LOG.md`; commit.
+
+### Day 48 — Beta Walkthrough, Release Tag & **Milestone 4** *(2027-02-17)*
+- [ ] **Hour 1:** Full clean-room user walkthrough on desktop + mobile: new chat, grammar fix, rewrite, explanation, web-assisted cited answer, copy, regenerate, stop, offline fallback.
+- [ ] **Hour 2:** Fix any final launch-blocking polish bugs (with regression tests!).
+- [ ] **Hour 3:** Run final full test matrix (`pytest -m "not live"`, Worker tests, Web tests, `@pytest.mark.live` smoke tests) — confirm 100% green.
+- [ ] **Hour 4:** Publish `v1.0` Git tag & release notes summarizing architecture, benchmarks, limitations, and future Phase 11+ research directions.
+- [ ] **Hour 5:** Append final **M4 / v1.0 Public Launch** entry to `docs/DOCUMENTATION_LOG.md`; update `TRACKER.md` dashboard to `240 / 240h`! Celebrate!
+
+---
+
+## Daily End-of-Day Sign-Off Note Template
+
+Copy under the day you finish if you want running notes:
+- **Date completed:** `YYYY-MM-DD`
+- **Actual hours spent:** `5.0h`
+- **Tests run & result:** `pytest ... -> X passed, 0 failed`
+- **Doc log entry ID(s):** `#XXXX`
+- **Blockers / carry-over for tomorrow:** `None`
