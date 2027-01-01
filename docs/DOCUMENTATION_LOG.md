@@ -838,3 +838,29 @@
   - Full unit suite: `.\.venv\Scripts\python.exe -m pytest tests/unit -q` → **`199 passed in 8.62s`** (exit code `0`).
 - **Follow-ups / Known Limitations:**
   - Owner to push Day 11 and run the Colab T4 GPU check (`count_params.py`, `profile_model.py --run-live --device cuda`, `overfit_one_batch.py`, `pytest tests/unit -q`), then close out **Day 11 Hour 5** (`Phase 2 Complete`, `30 / 30h`) and begin **Phase 3 — Pretraining Pipeline & Foundation Training**!
+
+
+---
+
+### Entry #0029 — Close Phase 2 (`30 / 30h`) & Record Live Colab T4 GPU Verification (`1c22d53`)
+- **Date / Time:** 2027-01-01 15:58 (+05:30)
+- **Schedule Slot:** Phase 2 · Day 11 · Hour 5
+- **Change Type:** `CHANGED`
+- **Previous Entry Ref:** `Updates #0027, #0028`
+- **Files & Symbols Touched:**
+  - `docs/BENCHMARKS_LOG.md` — appended Colab T4 GPU edge-probe row (`378.02 MiB` peak VRAM) to Section 1
+  - `TRACKER.md` — ticked Day 11 Hour 5; marked `Phase 2` `Complete` (`30 / 30h`, `TOTAL`: `55 / 240h`); added Day 11 Sign-Off Note
+- **What Was Added / Changed:**
+  - Completed **Phase 2 — Transformer Architecture `PIXIR-4180K`** with live Google Colab Tesla T4 CUDA verification on commit `1c22d53`.
+- **Why It Was Added / Changed:**
+  - Satisfy the Phase 2 Exit Gate (locked config near 4.18M params, all Phase 2 unit/math tests green on CPU & CUDA, parameter breakdown & GPU baseline logged) before starting Phase 3 pretraining.
+- **How It Works (Verified Colab T4 Results on `1c22d53`):**
+  - `count_params.py`: `trainable=4,186,992` (matches formula), `non_trainable=0`, `buffers=1,671,168`, `tied_skipped=1`, hash `4c68278a1604`.
+  - `profile_model.py --run-live --device cuda`: all 4 edge shapes (`(1,1)`, `(1,512)`, `(8,1)`, `(8,512)`) passed; **`Peak CUDA allocated VRAM (eval B=1/8, T=1/512): 378.02 MiB`** (~2.5% of T4's `14.9 GiB`).
+  - `overfit_one_batch.py` (60 steps, `lr=3e-3`): `9.0644 -> 4.0227 -> 1.1308 -> 0.2637 -> 0.0364 -> 0.0099 -> 0.0046`.
+  - `pytest tests/unit -q`: **`199 passed in 8.09s`** (matching local CPU `199 passed in 8.62s`).
+- **Tests Written & Verification:**
+  - `N/A — docs/Phase 2 closeout` (all Phase 2 tests verified green on both local CPU and Colab T4 CUDA).
+- **Follow-ups / Known Limitations:**
+  - Commit & push Phase 2 closeout edits (`TRACKER.md`, `docs/BENCHMARKS_LOG.md`, `docs/DOCUMENTATION_LOG.md`).
+  - Next: **Phase 3 — Pretraining Pipeline & Foundation Training (Days 12–17 · 30h, Milestone 1!)** starting with **Day 12**: pretraining dataset selection (`DATA_AND_CRAWLER_POLICY.md`), `data_clean.py`, exact-hash dedup, and deterministic train/val split manifests.
